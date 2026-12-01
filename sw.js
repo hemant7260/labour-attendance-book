@@ -1,7 +1,7 @@
 ﻿// Service worker: makes the app installable and opens it fast.
 // App files open instantly from the saved copy, and the newest version is fetched in the
 // background (used on the next open). Data (Supabase) is never cached here.
-const CACHE = "attendance-book-v7";
+const CACHE = "attendance-book-v8";
 const SHELL = ["./", "./index.html", "./config.js", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/favicon-32.png"];
 // pinned library + font files never change, so they are kept once downloaded
