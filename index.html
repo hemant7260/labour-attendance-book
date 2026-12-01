@@ -12,6 +12,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Attendance">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://jgczsfucmrjudhmytrhy.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -281,8 +283,19 @@ function setSaveState() {
   if (!S.db) return;
   if (lastErr) { el.textContent = "Not saved — check internet (" + lastErr + ")"; el.className = "err"; return; }
   el.className = "";
-  el.textContent = pendingWrites > 0 || S.dirty.size ? "Saving…" : "All saved ✓";
+  const busy = pendingWrites > 0 || S.dirty.size;
+  el.textContent = busy ? "Saving…" : S.syncing ? "Updating…" : "All saved ✓";
+  if (!busy && !S.syncing) saveCache();
 }
+/* Saved copy on this device, so the app opens instantly; fresh data is fetched right after */
+const CACHE_KEY = "hk_cache_v1";
+let cacheT;
+function saveCache() {
+  clearTimeout(cacheT);
+  cacheT = setTimeout(() => { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ cfg: S.cfg, days: S.days, at: Date.now() })); } catch (e) {} }, 400);
+}
+function readCache() { try { const c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); return c && c.cfg && c.days ? c : null; } catch (e) { return null; } }
+function clearCache() { try { localStorage.removeItem(CACHE_KEY); } catch (e) {} }
 function enqueue(key, fn) {
   pendingWrites++; setSaveState();
   queues[key] = (queues[key] || Promise.resolve()).then(fn).then(
@@ -306,8 +319,10 @@ function saveDay(d, delay = 250) {
       .then(() => { if (vers[d] === ver && !lastErr) S.dirty.delete(d); setSaveState(); });
   }, delay);
 }
+let cfgVer = 0;
 function saveCfg() {
   if (S.readOnly) return Promise.resolve();
+  cfgVer++;
   const body = clone(S.cfg);
   return enqueue("cfg", () => sbq(S.db.from("app_config").upsert({ id: "main", data: body, updated_at: new Date().toISOString() })));
 }
@@ -320,14 +335,19 @@ async function sbq(p) { // run a Supabase query; throw on error so the save queu
 }
 function ensureYear() {} // all years are loaded at once from Supabase
 async function loadAll() {
-  const cfgRow = await sbq(S.db.from("app_config").select("data").eq("id", "main").maybeSingle());
+  const v0 = cfgVer;
+  const page = from => sbq(S.db.from("days").select("d,data").order("d").range(from, from + 999));
+  // settings and the first 1000 days are fetched at the same time
+  const [cfgRow, first] = await Promise.all([sbq(S.db.from("app_config").select("data").eq("id", "main").maybeSingle()), page(0)]);
   const days = {};
-  for (let from = 0; ; from += 1000) { // Supabase returns at most 1000 rows per request
-    const rows = await sbq(S.db.from("days").select("d,data").order("d").range(from, from + 999));
+  let rows = first;
+  for (let from = 0; ; ) { // Supabase returns at most 1000 rows per request
     for (const r of rows) if (DATE_RE.test(r.d) && r.data) days[r.d] = { d: r.d, att: r.data.att || {}, tx: r.data.tx || [] };
     if (rows.length < 1000) break;
+    from += 1000; rows = await page(from);
   }
-  if (cfgRow && cfgRow.data) S.cfg = { workers: cfgRow.data.workers || [], firstYear: Number(cfgRow.data.firstYear) || new Date().getFullYear() };
+  // don't overwrite settings the admin changed while this was loading
+  if (cfgRow && cfgRow.data && cfgVer === v0) S.cfg = { workers: cfgRow.data.workers || [], firstYear: Number(cfgRow.data.firstYear) || new Date().getFullYear() };
   for (const d in S.days) if (S.dirty.has(d)) days[d] = S.days[d]; // keep unsaved local edits
   S.days = days;
 }
@@ -371,26 +391,38 @@ function showLogin(msg) {
     <label class="f">Password<input type="password" id="lgPass" autocomplete="current-password" required></label>
     <button class="btn pri" type="submit">Log in</button></form>`;
 }
+function showApp() {
+  S.ready = true;
+  document.getElementById("tabs").hidden = false;
+  document.getElementById("logout").hidden = false;
+}
 async function startApp() {
   const st = document.getElementById("saveState");
-  st.textContent = "Loading…";
+  S.db = SB;
+  const cached = readCache();
+  if (cached) { // open instantly with the copy saved on this device
+    S.cfg = cached.cfg; S.days = cached.days;
+    S.syncing = true; showApp(); setSaveState(); render();
+  } else st.textContent = "Loading…";
   try {
-    const isAdmin = await sbq(SB.rpc("is_admin"));
-    if (!isAdmin) { await SB.auth.signOut(); showLogin("This account is not the admin. Ask the owner to add it in Supabase."); return; }
-    S.db = SB;
-    await loadAll();
-    S.ready = true;
-    document.getElementById("tabs").hidden = false;
-    document.getElementById("logout").hidden = false;
-    setSaveState(); render();
+    // admin check and data load run at the same time
+    const [isAdmin] = await Promise.all([sbq(SB.rpc("is_admin")), loadAll()]);
+    if (!isAdmin) { clearCache(); S.ready = false; await SB.auth.signOut(); location.reload(); return; }
+    S.syncing = false;
+    if (!S.ready) showApp();
+    setSaveState(); scheduleRender();
   } catch (e) {
+    S.syncing = false;
+    if (cached) { st.textContent = "Offline — showing saved copy"; st.className = "err"; return; }
+    S.db = null;
     st.textContent = "Cannot reach the server — check internet";
-    $app.innerHTML = `<div class="empty"><b>Could not load data.</b><br>${esc(e.message || e.code || "Unknown error")}<br><br><button class="btn pri" onclick="location.reload()">Try again</button></div>`;
+    $app.innerHTML = `<div class="empty"><b>Could not load data.</b><br>${esc(e.message || e.code || "Unknown error")}<br><br><button class="btn pri" id="retryBtn">Try again</button></div>`;
+    document.getElementById("retryBtn").onclick = () => location.reload();
   }
 }
 document.getElementById("logout").addEventListener("click", async () => {
   if (S.dirty.size || pendingWrites) { toast("Wait until everything is saved"); return; }
-  await SB.auth.signOut(); location.reload();
+  clearCache(); await SB.auth.signOut(); location.reload();
 });
 $app.addEventListener("submit", async e => {
   if (e.target.id !== "loginForm") return;
