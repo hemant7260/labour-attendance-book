@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#07111c">
+<meta name="theme-color" content="#0b080b">
 <title>Labour Attendance Book</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -16,32 +16,32 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <style>
-/* Layout: frosted-glass panels over a fixed sky-blue / neon-green glow; sticky glass tab bar; one working column (max 1100px) */
+/* Layout: frosted-glass panels over a fixed red / neon-green glow; sticky glass tab bar; one working column (max 1100px) */
 :root{
-  /* brand: sky blue (actions, highlights), neon green (present, money owed to worker) */
-  --sky:#0284c7; --sky2:#38bdf8; --neon:#16a34a; --orange:#ea580c;
-  --bg:#eaf6fd; --surface:rgba(255,255,255,.60); --sunk:rgba(2,132,199,.08); --line:rgba(14,90,140,.16);
-  --glass-edge:rgba(255,255,255,.9); --header:rgba(240,249,255,.80); --shadow:0 8px 28px rgba(14,90,140,.10);
-  --fg:#0c1f2e; --muted:#4b6476; --accent:var(--sky); --accent-fg:#ffffff;
-  --mark:var(--sky); --good:#0f8a3e; --good-bg:rgba(57,255,136,.24); --bad:#cf3a2c; --bad-bg:rgba(255,90,70,.14); --warn-bg:rgba(255,150,60,.20);
-  --glow1:rgba(56,189,248,.55); --glow2:rgba(57,255,136,.40); --glow3:rgba(125,211,252,.45);
+  /* brand: red (actions, highlights; --sky is the brand slot), neon green (present, money owed to worker), amber (absent, worker owes) */
+  --sky:#d61f3a; --sky2:#ff4d63; --neon:#13a053; --orange:#d97706;
+  --bg:#fdf0f2; --surface:rgba(255,255,255,.62); --sunk:rgba(214,31,58,.07); --line:rgba(140,30,50,.16);
+  --glass-edge:rgba(255,255,255,.9); --header:rgba(255,245,247,.82); --shadow:0 8px 28px rgba(140,30,50,.10);
+  --fg:#2a0d14; --muted:#6e4a52; --accent:var(--sky); --accent-fg:#ffffff;
+  --mark:var(--sky); --good:#0f8a3e; --good-bg:rgba(57,255,136,.24); --bad:#b45309; --bad-fg:#ffffff; --bad-bg:rgba(245,158,11,.18); --warn-bg:rgba(245,158,11,.20);
+  --glow1:rgba(255,59,78,.40); --glow2:rgba(57,255,136,.35); --glow3:rgba(255,120,140,.35);
   --f-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
   --f-body:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --sky:#5cc8ff; --sky2:#7dd3fc; --neon:#39ff88; --orange:#ff9a3d;
-  --bg:#07111c; --surface:rgba(18,38,58,.50); --sunk:rgba(92,200,255,.10); --line:rgba(150,210,255,.16);
-  --glass-edge:rgba(255,255,255,.12); --header:rgba(8,20,34,.75); --shadow:0 10px 32px rgba(0,0,0,.45);
-  --fg:#e9f6ff; --muted:#9cb5c8; --accent:var(--sky); --accent-fg:#04121e;
-  --mark:var(--neon); --good:#39ff88; --good-bg:rgba(57,255,136,.14); --bad:#ff7b6e; --bad-bg:rgba(255,100,90,.14); --warn-bg:rgba(255,154,61,.18);
-  --glow1:rgba(56,189,248,.40); --glow2:rgba(57,255,136,.22); --glow3:rgba(14,116,190,.45); color-scheme:dark}}
+  --sky:#ff3b4e; --sky2:#ff6b7a; --neon:#39ff88; --orange:#ffb020;
+  --bg:#0b080b; --surface:rgba(40,18,24,.50); --sunk:rgba(255,59,78,.10); --line:rgba(255,170,180,.15);
+  --glass-edge:rgba(255,255,255,.10); --header:rgba(16,9,12,.78); --shadow:0 10px 32px rgba(0,0,0,.50);
+  --fg:#fff0f2; --muted:#c4a4aa; --accent:var(--sky); --accent-fg:#ffffff;
+  --mark:var(--neon); --good:#39ff88; --good-bg:rgba(57,255,136,.14); --bad:#ffb020; --bad-fg:#1d1200; --bad-bg:rgba(255,176,32,.16); --warn-bg:rgba(255,176,32,.18);
+  --glow1:rgba(255,59,78,.32); --glow2:rgba(57,255,136,.18); --glow3:rgba(150,20,40,.40); color-scheme:dark}}
 :root[data-theme="dark"]{
-  --sky:#5cc8ff; --sky2:#7dd3fc; --neon:#39ff88; --orange:#ff9a3d;
-  --bg:#07111c; --surface:rgba(18,38,58,.50); --sunk:rgba(92,200,255,.10); --line:rgba(150,210,255,.16);
-  --glass-edge:rgba(255,255,255,.12); --header:rgba(8,20,34,.75); --shadow:0 10px 32px rgba(0,0,0,.45);
-  --fg:#e9f6ff; --muted:#9cb5c8; --accent:var(--sky); --accent-fg:#04121e;
-  --mark:var(--neon); --good:#39ff88; --good-bg:rgba(57,255,136,.14); --bad:#ff7b6e; --bad-bg:rgba(255,100,90,.14); --warn-bg:rgba(255,154,61,.18);
-  --glow1:rgba(56,189,248,.40); --glow2:rgba(57,255,136,.22); --glow3:rgba(14,116,190,.45); color-scheme:dark}
+  --sky:#ff3b4e; --sky2:#ff6b7a; --neon:#39ff88; --orange:#ffb020;
+  --bg:#0b080b; --surface:rgba(40,18,24,.50); --sunk:rgba(255,59,78,.10); --line:rgba(255,170,180,.15);
+  --glass-edge:rgba(255,255,255,.10); --header:rgba(16,9,12,.78); --shadow:0 10px 32px rgba(0,0,0,.50);
+  --fg:#fff0f2; --muted:#c4a4aa; --accent:var(--sky); --accent-fg:#ffffff;
+  --mark:var(--neon); --good:#39ff88; --good-bg:rgba(57,255,136,.14); --bad:#ffb020; --bad-fg:#1d1200; --bad-bg:rgba(255,176,32,.16); --warn-bg:rgba(255,176,32,.18);
+  --glow1:rgba(255,59,78,.32); --glow2:rgba(57,255,136,.18); --glow3:rgba(150,20,40,.40); color-scheme:dark}
 :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.45}
@@ -95,7 +95,7 @@ label.f input,label.f select{font-weight:400;font-size:15px}
 .seg{display:flex;flex-wrap:wrap;gap:4px}
 .seg button{font:600 13px var(--f-body);background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:7px 0;cursor:pointer;min-width:36px}
 .seg button.on{background:var(--accent);color:var(--accent-fg)}
-.seg button.on.zero{background:var(--bad);color:#fff}
+.seg button.on.zero{background:var(--bad);color:var(--bad-fg)}
 .times{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
 .times input[type=time]{width:136px}
 .times input.ot{width:70px}
