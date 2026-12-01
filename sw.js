@@ -1,7 +1,7 @@
 // Service worker: makes the app installable and opens it fast.
 // Always tries the network first so you get the newest version; falls back to the
 // saved copy only when offline. Data (Supabase) is never cached here.
-const CACHE = "attendance-book-v1";
+const CACHE = "attendance-book-v2";
 const SHELL = ["./", "./index.html", "./config.js", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 
