@@ -3,6 +3,6 @@
 // Row Level Security rules in supabase/schema.sql, not by hiding this key.
 // NEVER put the "service_role" key here.
 window.HK_CONFIG = {
-  SUPABASE_URL: "YOUR_SUPABASE_PROJECT_URL",
-  SUPABASE_ANON_KEY: "YOUR_SUPABASE_ANON_KEY",
+  SUPABASE_URL: "https://jgczsfucmrjudhmytrhy.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_B9bpCRW5ttAiiOaV5-rYnw_syKs_BBS",
 };

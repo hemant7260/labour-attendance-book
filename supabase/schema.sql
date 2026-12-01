@@ -87,6 +87,13 @@ drop policy if exists "admin read" on public.history;
 create policy "admin read" on public.history for select to authenticated
   using (public.is_admin());
 
+-- Table access for logged-in users (the policies above still limit it to admins only).
+-- Anonymous visitors get no access at all.
+grant select, insert, update, delete on public.app_config to authenticated;
+grant select, insert, update, delete on public.days to authenticated;
+grant select on public.history to authenticated;
+revoke all on public.app_config, public.days, public.history, public.admins from anon;
+
 -- 6. AFTER you create your admin login (Authentication -> Users -> Add user),
 --    run this line with YOUR email to make that login the admin:
 --
