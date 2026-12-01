@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1220">
+<title>Labour Attendance Book</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<style>
+/* Layout: frosted-glass panels over a fixed sky-blue / neon-green glow; sticky glass tab bar; one working column (max 1100px) */
+:root{
+  /* brand: sky blue (actions, highlights), neon green (present, money owed to worker) */
+  --sky:#0284c7; --sky2:#38bdf8; --neon:#16a34a; --orange:#ea580c;
+  --bg:#eaf6fd; --surface:rgba(255,255,255,.60); --sunk:rgba(2,132,199,.08); --line:rgba(14,90,140,.16);
+  --glass-edge:rgba(255,255,255,.9); --header:rgba(240,249,255,.80); --shadow:0 8px 28px rgba(14,90,140,.10);
+  --fg:#0c1f2e; --muted:#4b6476; --accent:var(--sky); --accent-fg:#ffffff;
+  --mark:var(--sky); --good:#0f8a3e; --good-bg:rgba(57,255,136,.24); --bad:#cf3a2c; --bad-bg:rgba(255,90,70,.14); --warn-bg:rgba(255,150,60,.20);
+  --glow1:rgba(56,189,248,.55); --glow2:rgba(57,255,136,.40); --glow3:rgba(125,211,252,.45);
+  --f-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --f-body:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --sky:#5cc8ff; --sky2:#7dd3fc; --neon:#39ff88; --orange:#ff9a3d;
+  --bg:#07111c; --surface:rgba(18,38,58,.50); --sunk:rgba(92,200,255,.10); --line:rgba(150,210,255,.16);
+  --glass-edge:rgba(255,255,255,.12); --header:rgba(8,20,34,.75); --shadow:0 10px 32px rgba(0,0,0,.45);
+  --fg:#e9f6ff; --muted:#9cb5c8; --accent:var(--sky); --accent-fg:#04121e;
+  --mark:var(--neon); --good:#39ff88; --good-bg:rgba(57,255,136,.14); --bad:#ff7b6e; --bad-bg:rgba(255,100,90,.14); --warn-bg:rgba(255,154,61,.18);
+  --glow1:rgba(56,189,248,.40); --glow2:rgba(57,255,136,.22); --glow3:rgba(14,116,190,.45); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --sky:#5cc8ff; --sky2:#7dd3fc; --neon:#39ff88; --orange:#ff9a3d;
+  --bg:#07111c; --surface:rgba(18,38,58,.50); --sunk:rgba(92,200,255,.10); --line:rgba(150,210,255,.16);
+  --glass-edge:rgba(255,255,255,.12); --header:rgba(8,20,34,.75); --shadow:0 10px 32px rgba(0,0,0,.45);
+  --fg:#e9f6ff; --muted:#9cb5c8; --accent:var(--sky); --accent-fg:#04121e;
+  --mark:var(--neon); --good:#39ff88; --good-bg:rgba(57,255,136,.14); --bad:#ff7b6e; --bad-bg:rgba(255,100,90,.14); --warn-bg:rgba(255,154,61,.18);
+  --glow1:rgba(56,189,248,.40); --glow2:rgba(57,255,136,.22); --glow3:rgba(14,116,190,.45); color-scheme:dark}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--header)}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(42vmax 42vmax at 8% 12%,var(--glow1),transparent 70%),
+             radial-gradient(38vmax 38vmax at 95% 30%,var(--glow2),transparent 70%),
+             radial-gradient(40vmax 40vmax at 40% 105%,var(--glow3),transparent 70%)}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 48px;display:flex;flex-direction:column;gap:16px}
+.panel,.kpi,.wrow,.tablewrap,.empty,header.top{-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
+.panel,.kpi,.wrow,.tablewrap{box-shadow:var(--shadow),inset 0 1px 0 var(--glass-edge)}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--header);border-bottom:1px solid var(--line)}
+header.top .in{max-width:1100px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px 0;display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand h1{font-family:var(--f-display);font-size:26px;letter-spacing:.02em;margin:0;text-transform:uppercase}
+.brand h1 span{color:var(--mark)}
+.brand h1 small{font-family:var(--f-body);font-size:13px;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0;margin-left:6px}
+#saveState{font-size:12.5px;color:var(--muted)}
+#saveState.err{color:var(--bad);font-weight:600}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav.tabs button{font:600 14px var(--f-body);background:none;border:0;color:var(--muted);padding:8px 12px 10px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav.tabs button small{font-weight:400;font-size:12px;margin-left:3px}
+nav.tabs button[aria-current="true"]{color:var(--fg);border-bottom-color:var(--mark)}
+h2{font-family:var(--f-display);font-size:22px;letter-spacing:.02em;text-transform:uppercase;margin:0;text-wrap:balance}
+h2 small,h3 small{font-family:var(--f-body);font-size:13px;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0;margin-left:6px}
+h3{font-size:15px;margin:0}
+.hi{color:var(--muted);font-weight:400}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.spread{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:7px 9px;min-width:0}
+input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+label.f input,label.f select{font-weight:400;font-size:15px}
+.btn{font:600 14px var(--f-body);border-radius:7px;padding:8px 13px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.sm{padding:5px 9px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpi b{display:block;font-family:var(--f-display);font-size:26px;font-variant-numeric:tabular-nums;line-height:1.1}
+.kpi span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.wlist{display:flex;flex-direction:column;gap:8px}
+.wrow{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:minmax(150px,1.2fr) auto 1fr;gap:10px 14px;align-items:center}
+.wrow.p{border-left-color:var(--good)} .wrow.a{border-left-color:var(--bad)} .wrow.h{border-left-color:var(--mark)}
+.who b{display:block}
+.who span{font-size:12px;color:var(--muted)}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{font:600 13px var(--f-body);background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:7px 0;cursor:pointer;min-width:36px}
+.seg button.on{background:var(--accent);color:var(--accent-fg)}
+.seg button.on.zero{background:var(--bad);color:#fff}
+.times{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.times input[type=time]{width:136px}
+.times input.ot{width:70px}
+.times input.note{width:150px}
+.amt{grid-column:1/-1;display:flex;gap:6px 14px;flex-wrap:wrap;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.amt b{color:var(--fg)}
+.chip{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 7px;border-radius:99px;background:var(--sunk);color:var(--muted)}
+.chip.late{background:var(--warn-bg);color:var(--fg)}
+.chip.good{background:var(--good-bg);color:var(--good)}
+.chip.bad{background:var(--bad-bg);color:var(--bad)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:13.5px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--sunk);position:sticky;top:0}
+th:first-child,td:first-child{text-align:left}
+td.l,th.l{text-align:left}
+tr.tot td{font-weight:700;background:var(--sunk)}
+tr.click{cursor:pointer} tr.click:hover td{background:var(--sunk)}
+.pos{color:var(--good);font-weight:700} .neg{color:var(--bad);font-weight:700}
+.empty{padding:28px 16px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px;background:var(--surface)}
+.notice{background:var(--warn-bg);border-radius:10px;padding:10px 12px;font-size:13.5px}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
+.txitem{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.txitem:last-child{border-bottom:0}
+.t-adv{color:var(--bad)} .t-pay{color:var(--accent)} .t-mat{color:var(--good)} .t-food{color:var(--muted)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:14px;z-index:20;max-width:90vw}
+textarea.slip{width:100%;min-height:220px;font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+.panel,.kpi,.wrow,.tablewrap,.empty{border-radius:16px}
+.btn,.seg button,input,select,textarea{border-radius:10px}
+.btn.pri{box-shadow:0 4px 16px color-mix(in srgb,var(--accent) 40%,transparent)}
+.kpi b{color:var(--fg)}
+.kpi:nth-child(odd){border-top:3px solid var(--sky)} .kpi:nth-child(even){border-top:3px solid var(--neon)}
+.wrow.p{border-left-color:var(--neon)} .wrow.h{border-left-color:var(--orange)}
+nav.tabs button[aria-current="true"]{border-bottom-color:var(--sky)}
+.brand h1 span{color:var(--sky)}
+.brand h1 span::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--neon);box-shadow:0 0 10px var(--neon);margin-left:6px;vertical-align:middle}
+.login{max-width:380px;margin:8vh auto 0;width:100%}
+#logout{font-size:12.5px}
+body{margin:0}
+[hidden]{display:none!important}
+.btn:hover,.seg button:hover{border-color:var(--accent)}
+@media (max-width:720px){.wrow{grid-template-columns:1fr}.times input.note{width:100%}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <div class="brand"><h1>Attendance <span>Book</span></h1><div class="row"><span id="saveState">Connecting…</span><button class="btn sm" id="logout" hidden>Log out</button></div></div>
+  <nav class="tabs" id="tabs" hidden>
+    <button data-tab="hazri">Attendance</button>
+    <button data-tab="lenden">Payments</button>
+    <button data-tab="hisaab">Monthly Account</button>
+    <button data-tab="saal">Yearly</button>
+    <button data-tab="labour">Workers</button>
+    <button data-tab="backup">Backup</button>
+  </nav>
+</div></header>
+<main class="wrap" id="app">
+  <div class="empty">Loading data… Your workers, attendance and accounts will appear here.</div>
+</main>
+<div id="toast" hidden></div>
+
+<script>
+(() => {
+"use strict";
+/* ============ Helpers ============ */
+const $app = document.getElementById("app");
+const pad = n => String(n).padStart(2, "0");
+const ymd = dt => dt.getFullYear() + "-" + pad(dt.getMonth() + 1) + "-" + pad(dt.getDate());
+const today = () => ymd(new Date());
+const nowHM = () => { const d = new Date(); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+const addDays = (ds, n) => { const [y, m, d] = ds.split("-").map(Number); return ymd(new Date(y, m - 1, d + n)); };
+const daysInMonth = ym => { const [y, m] = ym.split("-").map(Number); return new Date(y, m, 0).getDate(); };
+const addMonths = (ym, n) => { const [y, m] = ym.split("-").map(Number); const d = new Date(y, m - 1 + n, 1); return d.getFullYear() + "-" + pad(d.getMonth() + 1); };
+const monthName = ym => { const [y, m] = ym.split("-").map(Number); return new Date(y, m - 1, 1).toLocaleString("en-IN", { month: "long", year: "numeric" }); };
+const dayLabel = ds => { const [y, m, d] = ds.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" }); };
+const shortDay = ds => { const [y, m, d] = ds.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("en-IN", { day: "2-digit", month: "short", weekday: "short" }); };
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const clone = o => JSON.parse(JSON.stringify(o));
+
+/* Money is ALWAYS stored as integer paise (₹1 = 100 paise) so there are no decimal errors. */
+function parseMoney(s) {
+  const t = String(s == null ? "" : s).replace(/[,₹\s]/g, "");
+  if (t === "") return null;
+  if (!/^\d+(\.\d{1,2})?$/.test(t)) return NaN;
+  const [r, p = ""] = t.split(".");
+  return Number(r) * 100 + Number((p + "00").slice(0, 2)); // exact, no float multiply
+}
+function rs(paise) {
+  const neg = paise < 0; const a = Math.abs(Math.round(paise));
+  const r = Math.floor(a / 100), p = a % 100;
+  const s = r.toLocaleString("en-IN") + (p ? "." + pad(p) : "");
+  return (neg ? "−₹" : "₹") + s;
+}
+const toMin = hm => { if (!hm || !/^\d{1,2}:\d{2}$/.test(hm)) return null; const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
+const fmtHM = min => { min = Math.max(0, Math.round(min || 0)); return Math.floor(min / 60) + ":" + pad(min % 60); };
+function parseDur(s) { // "2:30" / "2.5" / "2" hours -> minutes
+  s = String(s || "").trim(); if (s === "") return 0;
+  let m;
+  if (/^\d{1,2}:\d{1,2}$/.test(s)) { const [h, mm] = s.split(":").map(Number); if (mm > 59) return NaN; m = h * 60 + mm; }
+  else if (/^\d{1,2}(\.\d+)?$/.test(s)) m = Math.round(parseFloat(s) * 60);
+  else return NaN;
+  return m <= 24 * 60 ? m : NaN;
+}
+const fmtHazri = h => (Math.round(h * 100) / 100).toString();
+
+/* ============ Core calculation (single source of truth) ============ */
+// one attendance record: {h, in, out, ot(min), otm(manual?), wage(paise/day), rate(paise/hour), note}
+function recAmounts(r) {
+  const hz = Math.round((r.h || 0) * (r.wage || 0));
+  const ot = Math.round(((r.ot || 0) * (r.rate || 0)) / 60);
+  return { hz, ot, total: hz + ot };
+}
+function autoOT(r, w) { // minutes worked after shift end
+  const o = toMin(r.out), i = toMin(r.in), e = toMin(w && w.end);
+  if (o == null || e == null) return 0;
+  let out = o; if (i != null && o < i) out += 1440; // crossed midnight
+  return Math.max(0, out - e);
+}
+function lateMin(r, w) { const i = toMin(r.in), s = toMin(w && w.start); if (i == null || s == null || !(r.h > 0)) return 0; return Math.max(0, i - s); }
+const blankTot = () => ({ present: 0, hazri: 0, wageAmt: 0, otMin: 0, otAmt: 0, adv: 0, pay: 0, mat: 0, food: 0, late: 0, absent: 0 });
+const netOf = t => t.wageAmt + t.otAmt + t.mat - t.adv - t.pay;
+// totals per worker for dates where test(d) is true
+function totals(test) {
+  const out = {};
+  const g = id => out[id] || (out[id] = blankTot());
+  for (const d in S.days) {
+    if (!test(d)) continue;
+    const day = S.days[d];
+    for (const wid in (day.att || {})) {
+      const r = day.att[wid], t = g(wid), a = recAmounts(r);
+      if (r.h > 0) t.present++; else t.absent++;
+      t.hazri += r.h || 0; t.wageAmt += a.hz; t.otMin += r.ot || 0; t.otAmt += a.ot;
+      if (lateMin(r, worker(wid)) > 0) t.late++;
+    }
+    for (const x of (day.tx || [])) { const t = g(x.w); if (x.t in TX) t[x.t] += x.amt || 0; }
+  }
+  return out;
+}
+
+/* ============ State ============ */
+const TX = {
+  adv: { label: "Advance", help: "Deducted from salary" },
+  pay: { label: "Salary Paid", help: "Deducted from balance" },
+  mat: { label: "Material Cost", help: "Worker bought material with own money — added to balance" },
+  food: { label: "Food / Tea", help: "Free — record only, not counted in salary" },
+};
+const txName = t => TX[t] ? TX[t].label : t;
+const HZ = [[0, "A", "Absent"], [0.5, "½", "Half day"], [1, "1", "Full day"], [1.5, "1½", "1.5 days"], [2, "2", "Double"],
+  [2.5, "2½", "2.5 days"], [3, "3", "3 days"], [3.5, "3½", "3.5 days"], [4, "4", "4 days"]];
+const S = {
+  db: null, dl: null, ready: false, readOnly: false,
+  cfg: { workers: [], firstYear: new Date().getFullYear() },
+  days: {}, dirty: new Set(), years: {},
+  tab: "hazri", date: today(), month: today().slice(0, 7), year: new Date().getFullYear(),
+  detail: null, editW: null, pendingRender: false, txEdit: null, importData: null,
+};
+try { const t = localStorage.getItem("hk_tab"); if (t) S.tab = t; } catch (e) {}
+const worker = id => S.cfg.workers.find(w => w.id === id);
+const activeWorkers = () => S.cfg.workers.filter(w => w.active !== false);
+const getDay = d => S.days[d] || (S.days[d] = { d, att: {}, tx: [] });
+
+/* ============ Saving (queued, one write at a time per document) ============ */
+const queues = {}, timers = {}, vers = {};
+let pendingWrites = 0, lastErr = null;
+function setSaveState() {
+  const el = document.getElementById("saveState");
+  if (!S.db) return;
+  if (lastErr) { el.textContent = "Not saved — check internet (" + lastErr + ")"; el.className = "err"; return; }
+  el.className = "";
+  el.textContent = pendingWrites > 0 || S.dirty.size ? "Saving…" : "All saved ✓";
+}
+function enqueue(key, fn) {
+  pendingWrites++; setSaveState();
+  queues[key] = (queues[key] || Promise.resolve()).then(fn).then(
+    () => { pendingWrites--; lastErr = null; setSaveState(); },
+    e => { pendingWrites--; lastErr = (e && (e.code || e.message)) || "error"; setSaveState(); toast("Save failed: " + lastErr + ". Please try again."); throw e; }
+  ).catch(() => {});
+  return queues[key];
+}
+function saveDay(d, delay = 250) {
+  if (S.readOnly) return;
+  ensureYear(Number(d.slice(0, 4)));
+  S.dirty.add(d); setSaveState();
+  const ver = (vers[d] = (vers[d] || 0) + 1);
+  clearTimeout(timers[d]);
+  timers[d] = setTimeout(() => {
+    const body = clone(getDay(d));
+    const empty = !Object.keys(body.att).length && !body.tx.length;
+    enqueue("day:" + d, () => empty
+        ? sbq(S.db.from("days").delete().eq("d", d))
+        : sbq(S.db.from("days").upsert({ d, data: { att: body.att, tx: body.tx }, updated_at: new Date().toISOString() })))
+      .then(() => { if (vers[d] === ver && !lastErr) S.dirty.delete(d); setSaveState(); });
+  }, delay);
+}
+function saveCfg() {
+  if (S.readOnly) return Promise.resolve();
+  const body = clone(S.cfg);
+  return enqueue("cfg", () => sbq(S.db.from("app_config").upsert({ id: "main", data: body, updated_at: new Date().toISOString() })));
+}
+
+/* ============ Loading (Supabase) ============ */
+async function sbq(p) { // run a Supabase query; throw on error so the save queue can report it
+  const { data, error } = await p;
+  if (error) throw { code: error.code || "error", message: error.message };
+  return data;
+}
+function ensureYear() {} // all years are loaded at once from Supabase
+async function loadAll() {
+  const cfgRow = await sbq(S.db.from("app_config").select("data").eq("id", "main").maybeSingle());
+  const days = {};
+  for (let from = 0; ; from += 1000) { // Supabase returns at most 1000 rows per request
+    const rows = await sbq(S.db.from("days").select("d,data").order("d").range(from, from + 999));
+    for (const r of rows) if (DATE_RE.test(r.d) && r.data) days[r.d] = { d: r.d, att: r.data.att || {}, tx: r.data.tx || [] };
+    if (rows.length < 1000) break;
+  }
+  if (cfgRow && cfgRow.data) S.cfg = { workers: cfgRow.data.workers || [], firstYear: Number(cfgRow.data.firstYear) || new Date().getFullYear() };
+  for (const d in S.days) if (S.dirty.has(d)) days[d] = S.days[d]; // keep unsaved local edits
+  S.days = days;
+}
+async function refresh() {
+  if (!S.ready || S.dirty.size || pendingWrites) return;
+  try { await loadAll(); scheduleRender(); } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(); });
+function scheduleRender() {
+  const a = document.activeElement;
+  if (a && $app.contains(a) && /INPUT|SELECT|TEXTAREA/.test(a.tagName)) { S.pendingRender = true; return; }
+  render();
+}
+$app.addEventListener("focusout", () => setTimeout(() => {
+  const a = document.activeElement;
+  if (S.pendingRender && !(a && $app.contains(a) && /INPUT|SELECT|TEXTAREA/.test(a.tagName))) { S.pendingRender = false; render(); }
+}, 0));
+
+let SB = null;
+async function boot() {
+  const cfg = window.HK_CONFIG || {};
+  const st = document.getElementById("saveState");
+  if (!window.supabase || !cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY || /YOUR_/.test(cfg.SUPABASE_URL + cfg.SUPABASE_ANON_KEY)) {
+    st.textContent = "Not set up";
+    $app.innerHTML = '<div class="empty"><b>Supabase is not connected yet.</b><br>Open <b>config.js</b> and paste your Supabase Project URL and anon key. Steps are in README.md.</div>';
+    return;
+  }
+  SB = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+  const { data } = await SB.auth.getSession();
+  if (data && data.session) startApp(); else showLogin();
+}
+function showLogin(msg) {
+  document.getElementById("saveState").textContent = "Signed out";
+  document.getElementById("tabs").hidden = true;
+  document.getElementById("logout").hidden = true;
+  $app.innerHTML = `<form class="panel login" id="loginForm">
+    <h2>Admin login</h2>
+    <div class="muted small">Only the admin account can open this book.</div>
+    ${msg ? `<div class="notice">${esc(msg)}</div>` : ""}
+    <label class="f">Email<input type="email" id="lgEmail" autocomplete="username" required></label>
+    <label class="f">Password<input type="password" id="lgPass" autocomplete="current-password" required></label>
+    <button class="btn pri" type="submit">Log in</button></form>`;
+}
+async function startApp() {
+  const st = document.getElementById("saveState");
+  st.textContent = "Loading…";
+  try {
+    const isAdmin = await sbq(SB.rpc("is_admin"));
+    if (!isAdmin) { await SB.auth.signOut(); showLogin("This account is not the admin. Ask the owner to add it in Supabase."); return; }
+    S.db = SB;
+    await loadAll();
+    S.ready = true;
+    document.getElementById("tabs").hidden = false;
+    document.getElementById("logout").hidden = false;
+    setSaveState(); render();
+  } catch (e) {
+    st.textContent = "Cannot reach the server — check internet";
+    $app.innerHTML = `<div class="empty"><b>Could not load data.</b><br>${esc(e.message || e.code || "Unknown error")}<br><br><button class="btn pri" onclick="location.reload()">Try again</button></div>`;
+  }
+}
+document.getElementById("logout").addEventListener("click", async () => {
+  if (S.dirty.size || pendingWrites) { toast("Wait until everything is saved"); return; }
+  await SB.auth.signOut(); location.reload();
+});
+$app.addEventListener("submit", async e => {
+  if (e.target.id !== "loginForm") return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const btn = e.target.querySelector("button"); btn.disabled = true; btn.textContent = "Logging in…";
+  const { error } = await SB.auth.signInWithPassword({ email: document.getElementById("lgEmail").value.trim(), password: document.getElementById("lgPass").value });
+  if (error) { showLogin("Login failed: " + error.message); return; }
+  startApp();
+});
+
+/* ============ UI bits ============ */
+let toastT;
+function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3200); }
+function workerOptions(sel, includeInactive) {
+  return S.cfg.workers.filter(w => includeInactive || w.active !== false || w.id === sel)
+    .map(w => `<option value="${esc(w.id)}" ${w.id === sel ? "selected" : ""}>${esc(w.name)}${w.active === false ? " (left)" : ""}</option>`).join("");
+}
+function txTypeOptions(sel) { return Object.entries(TX).map(([k, v]) => `<option value="${k}" ${k === sel ? "selected" : ""}>${v.label}</option>`).join(""); }
+function noWorkers() { return `<div class="empty"><b>No workers added yet.</b><br>First go to the <b>Workers</b> tab and add each worker's name, daily wage and overtime rate.<br><br><button class="btn pri" data-act="go" data-v="labour">Add workers</button></div>`; }
+
+/* ============ Render ============ */
+function render() {
+  document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-current", String(b.dataset.tab === S.tab)));
+  if (!S.db) return;
+  if (!S.ready) { $app.innerHTML = '<div class="empty">Loading data…</div>'; return; }
+  const ro = S.readOnly ? '<div class="notice">You can only view this. Only the admin can make changes.</div>' : "";
+  const v = { hazri: vHazri, lenden: vLenden, hisaab: vHisaab, saal: vSaal, labour: vLabour, backup: vBackup }[S.tab] || vHazri;
+  $app.innerHTML = ro + v();
+}
+
+/* ---- Daily attendance ---- */
+function vHazri() {
+  const d = S.date, day = S.days[d] || { att: {}, tx: [] };
+  const ws = S.cfg.workers.filter(w => w.active !== false || day.att[w.id]);
+  let present = 0, hz = 0, otm = 0, cost = 0, absent = 0;
+  for (const wid in day.att) { const r = day.att[wid], a = recAmounts(r); if (r.h > 0) present++; else absent++; hz += r.h; otm += r.ot || 0; cost += a.total; }
+  const adv = day.tx.filter(x => x.t === "adv").reduce((s, x) => s + x.amt, 0);
+  const unmarked = ws.filter(w => !day.att[w.id]).length;
+  let h = `<div class="spread"><h2>Daily Attendance</h2>
+    <div class="row"><button class="btn sm" data-act="day" data-v="-1" aria-label="Previous day">◀</button>
+    <input type="date" id="hzDate" value="${d}" data-act="setdate">
+    <button class="btn sm" data-act="day" data-v="1" aria-label="Next day">▶</button>
+    ${d !== today() ? '<button class="btn sm" data-act="day" data-v="0">Today</button>' : ""}</div></div>
+    <div class="muted small">${esc(dayLabel(d))}</div>
+    <div class="kpis">
+      <div class="kpi"><span>Present</span><b>${present} / ${ws.length}</b></div>
+      <div class="kpi"><span>Days worked</span><b>${fmtHazri(hz)}</b></div>
+      <div class="kpi"><span>Overtime</span><b>${fmtHM(otm)} hr</b></div>
+      <div class="kpi"><span>Today's wages + OT</span><b>${rs(cost)}</b></div>
+      <div class="kpi"><span>Advance today</span><b>${rs(adv)}</b></div>
+    </div>`;
+  if (!S.cfg.workers.length) return h + noWorkers();
+  h += `<div class="spread"><span class="muted small">${unmarked ? unmarked + " worker(s) not marked yet" : "Everyone is marked"}${absent ? " · " + absent + " absent" : ""}</span>
+    ${unmarked && !S.readOnly ? `<button class="btn pri" data-act="allp">Mark everyone else Full Day (with shift time)</button>` : ""}</div><div class="wlist">`;
+  for (const w of ws) {
+    const r = day.att[w.id];
+    const cls = !r ? "" : r.h === 0 ? "a" : r.h < 1 ? "h" : "p";
+    h += `<div class="wrow ${cls}" data-w="${esc(w.id)}">
+      <div class="who"><b>${esc(w.name)}</b><span>${rs(w.wage)}/day · OT ${rs(w.ot)}/hr · ${esc(w.start)}–${esc(w.end)}</span></div>
+      <div class="seg" role="group" aria-label="Days worked">${HZ.map(([v, t, title]) => `<button title="${title}" data-act="h" data-v="${v}" class="${r && r.h === v ? "on" + (v === 0 ? " zero" : "") : ""}" ${S.readOnly ? "disabled" : ""}>${t}</button>`).join("")}</div>`;
+    if (r && r.h > 0) {
+      const a = recAmounts(r), late = lateMin(r, w);
+      h += `<div class="times">
+        <label class="f">In time<input type="time" data-f="in" value="${esc(r.in)}" id="in-${esc(w.id)}"></label>
+        <label class="f">Out time<input type="time" data-f="out" value="${esc(r.out)}" id="out-${esc(w.id)}"></label>
+        <label class="f">OT (h:mm)<input class="ot" data-f="ot" value="${r.ot ? fmtHM(r.ot) : ""}" placeholder="0:00" id="ot-${esc(w.id)}"></label>
+        ${r.otm ? `<button class="btn sm" data-act="otauto" title="Calculate OT from the Out time again">Auto OT</button>` : ""}
+        <label class="f">Note<input class="note" data-f="note" value="${esc(r.note)}" id="note-${esc(w.id)}"></label>
+        <button class="btn sm" data-act="clear" title="Remove this day's attendance">Remove</button></div>
+        <div class="amt"><span>Days ${fmtHazri(r.h)} × ${rs(r.wage)} = <b>${rs(a.hz)}</b></span>
+        <span>OT ${fmtHM(r.ot)} × ${rs(r.rate)}/hr = <b>${rs(a.ot)}</b></span>
+        <span>Day total <b>${rs(a.total)}</b></span>
+        ${late ? `<span class="chip late">Late ${late} min</span>` : ""}
+        ${r.otm ? `<span class="chip">OT entered by hand</span>` : ""}
+        ${r.wage !== w.wage || r.rate !== w.ot ? `<span class="chip">Old rate applied</span>` : ""}</div>`;
+    } else if (r && r.h === 0) {
+      h += `<div class="times"><label class="f">Note (reason for absence)<input class="note" data-f="note" value="${esc(r.note)}" id="note-${esc(w.id)}"></label><button class="btn sm" data-act="clear">Remove</button></div>`;
+    } else h += `<div class="muted small">Not marked</div>`;
+    h += `</div>`;
+  }
+  h += `</div>`;
+  h += `<div class="panel"><div class="spread"><h3>This day's payments</h3></div>${txForm(d)}${txList(day.tx, false)}</div>`;
+  return h;
+}
+
+/* ---- Payments ---- */
+function txForm(defDate, lockDate) {
+  if (S.readOnly || !S.cfg.workers.length) return "";
+  const e = S.txEdit;
+  return `<form class="formgrid" id="txForm">
+    ${lockDate ? `<input type="hidden" id="txDate" value="${defDate}">` : `<label class="f">Date<input type="date" id="txDate" value="${e ? e.d : defDate}" required></label>`}
+    <label class="f">Worker<select id="txW" required>${workerOptions(e ? e.w : "", false)}</select></label>
+    <label class="f">Type<select id="txT">${txTypeOptions(e ? e.t : "adv")}</select></label>
+    <label class="f">Amount ₹<input id="txAmt" inputmode="decimal" placeholder="0" value="${e ? (e.amt / 100).toString() : ""}" required></label>
+    <label class="f">Note<input id="txNote" placeholder="e.g. 2 bags cement" value="${e ? esc(e.note) : ""}"></label>
+    <div class="row"><button class="btn pri" type="submit">${e ? "Update" : "Add"}</button>${e ? '<button class="btn" type="button" data-act="txcancel">Cancel</button>' : ""}</div>
+    <div class="small muted" style="grid-column:1/-1">Advance &amp; Salary Paid are deducted · Material Cost is added to the balance · Food is free, record only.</div>
+  </form>`;
+}
+function txList(list, showDate) {
+  if (!list.length) return `<div class="muted small">No entries.</div>`;
+  return `<div>${list.map(x => {
+    const w = worker(x.w);
+    return `<div class="txitem"><div><b>${esc(w ? w.name : "?")}</b> · <span class="t-${x.t}">${txName(x.t)}</span>${x.note ? ` · <span class="muted">${esc(x.note)}</span>` : ""}
+      <div class="small muted">${showDate ? esc(shortDay(x.d)) + " · " : ""}${esc(x.tm || "")}</div></div>
+      <div class="row"><b class="t-${x.t}">${rs(x.amt)}</b>${S.readOnly ? "" : `<button class="btn sm" data-act="txedit" data-id="${esc(x.id)}" data-d="${esc(x.d)}">Edit</button><button class="btn sm danger" data-act="txdel" data-id="${esc(x.id)}" data-d="${esc(x.d)}">Delete</button>`}</div></div>`;
+  }).join("")}</div>`;
+}
+function vLenden() {
+  const ym = S.month;
+  const all = [];
+  for (const d in S.days) if (d.startsWith(ym + "-")) for (const x of S.days[d].tx) all.push(Object.assign({ d }, x));
+  all.sort((a, b) => (b.d + (b.tm || "")).localeCompare(a.d + (a.tm || "")));
+  const sum = t => all.filter(x => x.t === t).reduce((s, x) => s + x.amt, 0);
+  return `<div class="spread"><h2>Payments</h2>${monthPicker()}</div>
+    <div class="kpis">${Object.keys(TX).map(k => `<div class="kpi"><span>${TX[k].label}</span><b class="t-${k}">${rs(sum(k))}</b></div>`).join("")}</div>
+    ${S.cfg.workers.length ? `<div class="panel"><h3>${S.txEdit ? "Edit entry" : "New entry"}</h3>${txForm(S.month === today().slice(0, 7) ? today() : S.month + "-01")}</div>` : noWorkers()}
+    <div class="panel"><h3>All entries for ${esc(monthName(ym))}</h3>${txList(all, true)}</div>`;
+}
+function monthPicker() {
+  return `<div class="row"><button class="btn sm" data-act="mon" data-v="-1" aria-label="Previous month">◀</button>
+    <input type="month" id="monPick" value="${S.month}" data-act="setmon"><button class="btn sm" data-act="mon" data-v="1" aria-label="Next month">▶</button></div>`;
+}
+
+/* ---- Monthly account ---- */
+function monthData(ym) {
+  const start = ym + "-01";
+  const open = totals(d => d < start);
+  const mon = totals(d => d.startsWith(ym + "-"));
+  const ids = new Set([...Object.keys(mon), ...S.cfg.workers.filter(w => w.active !== false).map(w => w.id)]);
+  for (const id in open) if (netOf(open[id]) !== 0) ids.add(id);
+  const rows = [...ids].map(id => {
+    const w = worker(id), t = mon[id] || blankTot(), o = open[id] ? netOf(open[id]) : 0;
+    const earned = t.wageAmt + t.otAmt;
+    return { id, name: w ? w.name : "(removed)", t, opening: o, earned, closing: o + earned + t.mat - t.adv - t.pay };
+  }).sort((a, b) => a.name.localeCompare(b.name));
+  return rows;
+}
+function vHisaab() {
+  if (S.detail) return vDetail();
+  const rows = monthData(S.month);
+  const T = rows.reduce((s, r) => { for (const k in r.t) s.t[k] += r.t[k]; s.opening += r.opening; s.earned += r.earned; s.closing += r.closing; return s; }, { t: blankTot(), opening: 0, earned: 0, closing: 0 });
+  const bal = v => `<span class="${v > 0 ? "pos" : v < 0 ? "neg" : ""}">${rs(v)}</span>`;
+  let h = `<div class="spread"><h2>Monthly Account</h2><div class="row">${monthPicker()}<button class="btn sm" data-act="csv">Download CSV</button></div></div>
+    <div class="kpis">
+      <div class="kpi"><span>Days worked</span><b>${fmtHazri(T.t.hazri)}</b></div>
+      <div class="kpi"><span>Wages</span><b>${rs(T.t.wageAmt)}</b></div>
+      <div class="kpi"><span>OT (${fmtHM(T.t.otMin)} hr)</span><b>${rs(T.t.otAmt)}</b></div>
+      <div class="kpi"><span>Advance</span><b>${rs(T.t.adv)}</b></div>
+      <div class="kpi"><span>Still to pay</span><b>${rs(rows.filter(r => r.closing > 0).reduce((s, r) => s + r.closing, 0))}</b></div>
+    </div>`;
+  if (!rows.length) return h + noWorkers();
+  h += `<div class="small muted">Balance = Previous balance + Wages + OT + Material − Advance − Salary Paid. <span class="pos">Green</span> = you owe the worker, <span class="neg">Red</span> = the worker owes you. Tap a name for the day-by-day account.</div>
+  <div class="tablewrap"><table><thead><tr><th>Worker</th><th>Days present</th><th>Days worked</th><th>Wages</th><th>OT time</th><th>OT ₹</th><th>Material</th><th>Total earned</th><th>Advance</th><th>Salary paid</th><th>Previous balance</th><th>Balance</th><th>Food (free)</th></tr></thead><tbody>`;
+  for (const r of rows) h += `<tr class="click" data-act="detail" data-id="${esc(r.id)}"><td><b>${esc(r.name)}</b></td><td>${r.t.present}</td><td>${fmtHazri(r.t.hazri)}</td><td>${rs(r.t.wageAmt)}</td><td>${fmtHM(r.t.otMin)}</td><td>${rs(r.t.otAmt)}</td><td>${rs(r.t.mat)}</td><td><b>${rs(r.earned + r.t.mat)}</b></td><td>${rs(r.t.adv)}</td><td>${rs(r.t.pay)}</td><td>${bal(r.opening)}</td><td>${bal(r.closing)}</td><td class="muted">${rs(r.t.food)}</td></tr>`;
+  h += `<tr class="tot"><td>Total</td><td>${T.t.present}</td><td>${fmtHazri(T.t.hazri)}</td><td>${rs(T.t.wageAmt)}</td><td>${fmtHM(T.t.otMin)}</td><td>${rs(T.t.otAmt)}</td><td>${rs(T.t.mat)}</td><td>${rs(T.earned + T.t.mat)}</td><td>${rs(T.t.adv)}</td><td>${rs(T.t.pay)}</td><td>${rs(T.opening)}</td><td>${rs(T.closing)}</td><td>${rs(T.t.food)}</td></tr></tbody></table></div>`;
+  return h;
+}
+function ledger(wid, ym) {
+  const start = ym + "-01", o = totals(d => d < start)[wid];
+  let run = o ? netOf(o) : 0; const opening = run;
+  const lines = [];
+  const n = daysInMonth(ym);
+  for (let i = 1; i <= n; i++) {
+    const d = ym + "-" + pad(i), day = S.days[d]; if (!day) continue;
+    const r = day.att[wid], txs = day.tx.filter(x => x.w === wid);
+    if (!r && !txs.length) continue;
+    let delta = 0; const a = r ? recAmounts(r) : null;
+    if (a) delta += a.total;
+    for (const x of txs) { if (x.t === "mat") delta += x.amt; if (x.t === "adv" || x.t === "pay") delta -= x.amt; }
+    run += delta;
+    lines.push({ d, r, a, txs, run });
+  }
+  return { opening, lines, closing: run };
+}
+function vDetail() {
+  const wid = S.detail, w = worker(wid), ym = S.month;
+  const L = ledger(wid, ym), t = totals(d => d.startsWith(ym + "-"))[wid] || blankTot();
+  const bal = v => `<span class="${v > 0 ? "pos" : v < 0 ? "neg" : ""}">${rs(v)}</span>`;
+  let h = `<div class="spread"><div class="row"><button class="btn sm" data-act="back">◀ Back</button><h2>${esc(w ? w.name : "?")}</h2></div>${monthPicker()}</div>
+  <div class="kpis">
+    <div class="kpi"><span>Days present</span><b>${t.present}</b></div>
+    <div class="kpi"><span>Days worked</span><b>${fmtHazri(t.hazri)}</b></div>
+    <div class="kpi"><span>Came late</span><b>${t.late}×</b></div>
+    <div class="kpi"><span>Overtime</span><b>${fmtHM(t.otMin)} hr</b></div>
+    <div class="kpi"><span>${L.closing >= 0 ? "To pay worker" : "To take from worker"}</span><b>${rs(Math.abs(L.closing))}</b></div>
+  </div>
+  <div class="tablewrap"><table><thead><tr><th>Date</th><th>Days worked</th><th class="l">In – Out</th><th>OT</th><th>Day earning</th><th class="l">Payments</th><th>Running balance</th></tr></thead><tbody>
+  <tr><td colspan="6" class="muted">Balance from previous months</td><td>${bal(L.opening)}</td></tr>`;
+  for (const l of L.lines) {
+    const late = l.r ? lateMin(l.r, w) : 0;
+    h += `<tr><td>${esc(shortDay(l.d))}</td><td>${l.r ? (l.r.h === 0 ? '<span class="chip bad">A</span>' : fmtHazri(l.r.h)) : "—"}</td>
+      <td class="l">${l.r && l.r.h > 0 ? esc((l.r.in || "?") + " – " + (l.r.out || "?")) + (late ? ` <span class="chip late">late ${late}m</span>` : "") : ""}</td>
+      <td>${l.r && l.r.ot ? fmtHM(l.r.ot) + " · " + rs(l.a.ot) : ""}</td><td>${l.a ? rs(l.a.total) : ""}</td>
+      <td class="l">${l.txs.map(x => `<span class="t-${x.t}">${txName(x.t)} ${rs(x.amt)}</span>${x.note ? " <span class='muted'>(" + esc(x.note) + ")</span>" : ""}`).join("<br>")}</td><td>${bal(l.run)}</td></tr>`;
+  }
+  h += `<tr class="tot"><td colspan="6">Balance at month end</td><td>${bal(L.closing)}</td></tr></tbody></table></div>
+  <div class="panel"><h3>Account slip<small>Copy and send on WhatsApp</small></h3>
+  <textarea class="slip" id="slip" readonly>${esc(slipText(w, ym, t, L))}</textarea>
+  <div class="row"><button class="btn pri" data-act="copyslip">Copy</button>
+  ${!S.readOnly && L.closing > 0 ? `<button class="btn" data-act="payfull" data-amt="${L.closing}">Record payment of ${rs(L.closing)}</button>` : ""}</div></div>`;
+  return h;
+}
+function slipText(w, ym, t, L) {
+  const lines = [
+    "ACCOUNT — " + (w ? w.name : "") + " — " + monthName(ym),
+    "------------------------------",
+    "Days present     : " + t.present,
+    "Days worked      : " + fmtHazri(t.hazri),
+    "Wages            : " + rs(t.wageAmt),
+    "Overtime (" + fmtHM(t.otMin) + " hr) : " + rs(t.otAmt),
+    "Material cost    : " + rs(t.mat),
+    "Advance taken    : -" + rs(t.adv),
+    "Salary paid      : -" + rs(t.pay),
+    "Previous balance : " + rs(L.opening),
+    "------------------------------",
+    (L.closing >= 0 ? "TO PAY WORKER    : " : "TO TAKE BACK     : ") + rs(Math.abs(L.closing)),
+    "", "Day by day:"];
+  for (const l of L.lines) {
+    let s = shortDay(l.d) + "  ";
+    if (l.r) s += l.r.h === 0 ? "Absent" : "Days " + fmtHazri(l.r.h) + (l.r.in ? " (" + l.r.in + "-" + (l.r.out || "?") + ")" : "") + (l.r.ot ? " OT " + fmtHM(l.r.ot) : "") + " = " + rs(l.a.total);
+    for (const x of l.txs) s += " | " + TX[x.t].label + " " + rs(x.amt);
+    lines.push(s);
+  }
+  return lines.join("\n");
+}
+
+/* ---- Year ---- */
+function vSaal() {
+  const y = S.year;
+  let h = `<div class="spread"><h2>Yearly Summary</h2><div class="row"><button class="btn sm" data-act="yr" data-v="-1" aria-label="Previous year">◀</button><b style="font-size:18px">${y}</b><button class="btn sm" data-act="yr" data-v="1" aria-label="Next year">▶</button></div></div>
+  <div class="tablewrap"><table><thead><tr><th>Month</th><th>Days worked</th><th>Wages</th><th>OT time</th><th>OT ₹</th><th>Material</th><th>Advance</th><th>Salary paid</th><th>Food (free)</th></tr></thead><tbody>`;
+  const Y = blankTot();
+  for (let m = 1; m <= 12; m++) {
+    const ym = y + "-" + pad(m), all = totals(d => d.startsWith(ym + "-")), t = blankTot();
+    for (const id in all) for (const k in t) t[k] += all[id][k];
+    for (const k in Y) Y[k] += t[k];
+    h += `<tr class="click" data-act="gomonth" data-v="${ym}"><td>${esc(monthName(ym))}</td><td>${fmtHazri(t.hazri)}</td><td>${rs(t.wageAmt)}</td><td>${fmtHM(t.otMin)}</td><td>${rs(t.otAmt)}</td><td>${rs(t.mat)}</td><td>${rs(t.adv)}</td><td>${rs(t.pay)}</td><td>${rs(t.food)}</td></tr>`;
+  }
+  h += `<tr class="tot"><td>Total ${y}</td><td>${fmtHazri(Y.hazri)}</td><td>${rs(Y.wageAmt)}</td><td>${fmtHM(Y.otMin)}</td><td>${rs(Y.otAmt)}</td><td>${rs(Y.mat)}</td><td>${rs(Y.adv)}</td><td>${rs(Y.pay)}</td><td>${rs(Y.food)}</td></tr></tbody></table></div>
+  <div class="small muted">Tap a month to open its worker-by-worker account.</div>`;
+  return h;
+}
+
+/* ---- Workers ---- */
+function vLabour() {
+  const e = S.editW ? worker(S.editW) : null;
+  let h = `<h2>Workers</h2>`;
+  if (!S.readOnly) h += `<div class="panel"><h3>${e ? "Edit: " + esc(e.name) : "Add a new worker"}</h3>
+    <form class="formgrid" id="wForm">
+      <label class="f">Name<input id="wName" required value="${e ? esc(e.name) : ""}"></label>
+      <label class="f">Phone<input id="wPhone" inputmode="tel" value="${e ? esc(e.phone || "") : ""}"></label>
+      <label class="f">Daily wage ₹ (for 1 full day)<input id="wWage" inputmode="decimal" required value="${e ? e.wage / 100 : ""}"></label>
+      <label class="f">Overtime rate ₹ / hour<input id="wOt" inputmode="decimal" required value="${e ? e.ot / 100 : ""}"></label>
+      <label class="f">Shift start<input type="time" id="wStart" required value="${e ? esc(e.start) : "09:00"}"></label>
+      <label class="f">Shift end (OT after this)<input type="time" id="wEnd" required value="${e ? esc(e.end) : "18:00"}"></label>
+      ${e ? `<label class="f">New rate applies from<input type="date" id="wFrom" value="${today()}"></label>
+      <label class="f">Status<select id="wActive"><option value="1" ${e.active !== false ? "selected" : ""}>Working</option><option value="0" ${e.active === false ? "selected" : ""}>Left work</option></select></label>` : ""}
+      <div class="row"><button class="btn pri" type="submit">${e ? "Save" : "Add"}</button>${e ? '<button class="btn" type="button" data-act="wcancel">Cancel</button>' : ""}</div>
+      ${e ? `<div class="small muted" style="grid-column:1/-1">If you change the rate: attendance on and after the chosen date is recalculated at the new rate. Earlier days keep the old rate.</div>` : ""}
+    </form></div>`;
+  if (!S.cfg.workers.length) return h + `<div class="empty">Add your first worker using the form above.</div>`;
+  h += `<div class="tablewrap"><table><thead><tr><th>Name</th><th class="l">Phone</th><th>Wage/day</th><th>OT/hour</th><th class="l">Shift</th><th class="l">Status</th><th></th></tr></thead><tbody>`;
+  for (const w of S.cfg.workers) h += `<tr><td><b>${esc(w.name)}</b></td><td class="l">${esc(w.phone || "")}</td><td>${rs(w.wage)}</td><td>${rs(w.ot)}</td><td class="l">${esc(w.start)}–${esc(w.end)}</td>
+    <td class="l">${w.active === false ? '<span class="chip bad">Left</span>' : '<span class="chip good">Working</span>'}</td>
+    <td>${S.readOnly ? "" : `<button class="btn sm" data-act="wedit" data-id="${esc(w.id)}">Edit</button>`}</td></tr>`;
+  return h + `</tbody></table></div><div class="small muted">Workers are never deleted, so old accounts always stay correct. Setting "Left work" removes them from the daily list.</div>`;
+}
+
+/* ---- Backup ---- */
+function vBackup() {
+  const n = Object.keys(S.days).length;
+  return `<h2>Backup</h2>
+  <div class="panel"><h3>Download all data</h3>
+    <div class="muted small">All data (${S.cfg.workers.length} workers, ${n} days of records) in one JSON file. Keep one backup a month on your phone or computer.</div>
+    <div class="row"><button class="btn pri" data-act="backup">Download backup (.json)</button><button class="btn" data-act="csv">This month as CSV (Excel)</button></div></div>
+  ${S.readOnly ? "" : `<div class="panel"><h3>Restore from backup</h3>
+    <div class="muted small">Choose a backup file. Dates in the file are replaced with the backup's data. Other dates stay as they are.</div>
+    <input type="file" id="impFile" accept=".json,application/json">
+    ${S.importData ? `<div class="notice">The file has ${S.importData.config.workers.length} workers and ${S.importData.days.length} days of records. <div class="row" style="margin-top:8px"><button class="btn pri" data-act="impgo">Yes, restore</button><button class="btn" data-act="impcancel">Cancel</button></div></div>` : ""}
+  </div>`}`;
+}
+
+/* ============ Actions ============ */
+function setAtt(wid, patch) {
+  const d = S.date, w = worker(wid), day = getDay(d);
+  let r = day.att[wid];
+  if (!r) r = day.att[wid] = { h: 1, in: w.start, out: w.end, ot: 0, otm: false, wage: w.wage, rate: w.ot, note: "" };
+  const wasAbsent = r.h === 0;
+  Object.assign(r, patch);
+  if (wasAbsent && r.h > 0 && !r.in && !r.out) { r.in = w.start; r.out = w.end; }
+  if (r.h === 0) { r.in = ""; r.out = ""; r.ot = 0; r.otm = false; }
+  else if (!r.otm) r.ot = r.h > 1 ? 0 : autoOT(r, w); // above 1 hazri the extra time is already counted in hazri; OT only by hand
+  saveDay(d); render();
+}
+document.getElementById("tabs").addEventListener("click", e => {
+  const b = e.target.closest("button[data-tab]"); if (!b) return;
+  S.tab = b.dataset.tab; S.detail = null; S.txEdit = null; S.editW = null;
+  try { localStorage.setItem("hk_tab", S.tab); } catch (er) {}
+  render(); window.scrollTo(0, 0);
+});
+const armed = {};
+$app.addEventListener("click", async e => {
+  const b = e.target.closest("[data-act]"); if (!b || b.tagName === "INPUT") return;
+  const act = b.dataset.act, row = b.closest(".wrow"), wid = row && row.dataset.w;
+  switch (act) {
+    case "go": S.tab = b.dataset.v; render(); break;
+    case "day": S.date = b.dataset.v === "0" ? today() : addDays(S.date, Number(b.dataset.v)); ensureYear(Number(S.date.slice(0, 4))); render(); break;
+    case "mon": S.month = addMonths(S.month, Number(b.dataset.v)); ensureYear(Number(S.month.slice(0, 4))); render(); break;
+    case "yr": S.year += Number(b.dataset.v); ensureYear(S.year); render(); break;
+    case "gomonth": S.month = b.dataset.v; S.tab = "hisaab"; S.detail = null; render(); break;
+    case "h": setAtt(wid, { h: Number(b.dataset.v) }); break;
+    case "otauto": setAtt(wid, { otm: false }); break;
+    case "clear": {
+      const k = "clr" + wid + S.date;
+      if (!armed[k]) { armed[k] = 1; b.textContent = "Sure? Tap again"; setTimeout(() => { delete armed[k]; }, 4000); return; }
+      delete armed[k]; delete getDay(S.date).att[wid]; saveDay(S.date); render(); break;
+    }
+    case "allp": {
+      const day = getDay(S.date);
+      for (const w of activeWorkers()) if (!day.att[w.id]) day.att[w.id] = { h: 1, in: w.start, out: w.end, ot: 0, otm: false, wage: w.wage, rate: w.ot, note: "" };
+      saveDay(S.date); render(); toast("Everyone marked Full Day. Now change anyone who was absent or late."); break;
+    }
+    case "txedit": {
+      const day = S.days[b.dataset.d], x = day && day.tx.find(t => t.id === b.dataset.id);
+      if (x) { S.txEdit = Object.assign({ d: b.dataset.d }, x); render(); const f = document.getElementById("txAmt"); if (f) f.focus(); }
+      break;
+    }
+    case "txcancel": S.txEdit = null; render(); break;
+    case "txdel": {
+      const k = "del" + b.dataset.id;
+      if (!armed[k]) { armed[k] = 1; b.textContent = "Sure? Tap again"; setTimeout(() => { if (armed[k]) { delete armed[k]; b.textContent = "Delete"; } }, 4000); return; }
+      delete armed[k];
+      const day = S.days[b.dataset.d]; if (!day) return;
+      day.tx = day.tx.filter(t => t.id !== b.dataset.id); saveDay(b.dataset.d); render(); toast("Entry deleted"); break;
+    }
+    case "detail": S.detail = b.dataset.id; render(); window.scrollTo(0, 0); break;
+    case "back": S.detail = null; render(); break;
+    case "copyslip": {
+      const t = document.getElementById("slip");
+      try { await navigator.clipboard.writeText(t.value); toast("Copied — paste it in WhatsApp"); }
+      catch (er) { t.focus(); t.select(); toast("Text selected — press Copy"); }
+      break;
+    }
+    case "payfull": {
+      S.tab = "lenden"; const amt = Number(b.dataset.amt);
+      const end = S.month + "-" + pad(daysInMonth(S.month));
+      S.txEdit = { id: null, d: today() < end ? today() : end, w: S.detail, t: "pay", amt, note: monthName(S.month) + " account" };
+      S.detail = null; render(); window.scrollTo(0, 0); toast("Check the details, then press Update"); break;
+    }
+    case "wedit": S.editW = b.dataset.id; render(); window.scrollTo(0, 0); break;
+    case "wcancel": S.editW = null; render(); break;
+    case "csv": exportCSV(); break;
+    case "backup": exportJSON(); break;
+    case "impcancel": S.importData = null; render(); break;
+    case "impgo": doImport(); break;
+  }
+});
+$app.addEventListener("change", e => {
+  const el = e.target;
+  if (el.id === "hzDate") { if (DATE_RE.test(el.value)) { S.date = el.value; ensureYear(Number(el.value.slice(0, 4))); el.blur(); render(); } return; }
+  if (el.id === "monPick") { if (/^\d{4}-\d{2}$/.test(el.value)) { S.month = el.value; ensureYear(Number(el.value.slice(0, 4))); el.blur(); render(); } return; }
+  if (el.id === "impFile") { readImport(el.files[0]); return; }
+  const f = el.dataset.f, row = el.closest(".wrow"); if (!f || !row) return;
+  const wid = row.dataset.w;
+  if (f === "in" || f === "out") setAtt(wid, { [f]: el.value });
+  else if (f === "note") setAtt(wid, { note: el.value.slice(0, 200) });
+  else if (f === "ot") {
+    const m = parseDur(el.value);
+    if (Number.isNaN(m)) { toast("Write OT like 2:30 or 2.5 (hours)"); el.value = ""; return; }
+    setAtt(wid, { ot: m, otm: true });
+  }
+});
+$app.addEventListener("submit", e => {
+  e.preventDefault();
+  if (e.target.id === "txForm") {
+    const d = document.getElementById("txDate").value, w = document.getElementById("txW").value, t = document.getElementById("txT").value;
+    const amt = parseMoney(document.getElementById("txAmt").value), note = document.getElementById("txNote").value.trim().slice(0, 200);
+    if (!DATE_RE.test(d)) return toast("Choose a valid date");
+    if (!worker(w)) return toast("Choose a worker");
+    if (!amt || Number.isNaN(amt) || amt <= 0) return toast("Enter a valid amount (like 500 or 250.50)");
+    const ed = S.txEdit;
+    if (ed && ed.id) { // remove old version (date may have changed)
+      const od = S.days[ed.d]; if (od) { od.tx = od.tx.filter(x => x.id !== ed.id); if (ed.d !== d) saveDay(ed.d); }
+    }
+    getDay(d).tx.push({ id: ed && ed.id ? ed.id : uid("t"), w, t, amt, note, tm: ed && ed.tm ? ed.tm : nowHM() });
+    saveDay(d); S.txEdit = null; render(); toast(TX[t].label + " " + rs(amt) + " saved");
+  }
+  if (e.target.id === "wForm") {
+    const name = document.getElementById("wName").value.trim().slice(0, 60);
+    const wage = parseMoney(document.getElementById("wWage").value), ot = parseMoney(document.getElementById("wOt").value);
+    const start = document.getElementById("wStart").value, end = document.getElementById("wEnd").value, phone = document.getElementById("wPhone").value.trim().slice(0, 20);
+    if (!name) return toast("Enter a name");
+    if (wage == null || Number.isNaN(wage) || wage <= 0) return toast("Enter a valid daily wage");
+    if (ot == null || Number.isNaN(ot)) return toast("Enter the OT rate (0 is fine)");
+    if (toMin(start) == null || toMin(end) == null) return toast("Choose valid shift times");
+    if (S.editW) {
+      const w = worker(S.editW), from = document.getElementById("wFrom").value;
+      const rateChanged = w.wage !== wage || w.ot !== ot, shiftChanged = w.end !== end;
+      if (rateChanged && !DATE_RE.test(from)) return toast("Choose the date the new rate applies from");
+      Object.assign(w, { name, phone, wage, ot, start, end, active: document.getElementById("wActive").value === "1" });
+      let n = 0;
+      if (rateChanged) for (const d in S.days) if (d >= from && S.days[d].att[w.id]) { const r = S.days[d].att[w.id]; r.wage = wage; r.rate = ot; saveDay(d); n++; }
+      if (shiftChanged) for (const d in S.days) if (d >= (DATE_RE.test(from) ? from : today()) && S.days[d].att[w.id]) { const r = S.days[d].att[w.id]; if (!r.otm && r.h > 0) { r.ot = r.h > 1 ? 0 : autoOT(r, w); saveDay(d); } }
+      toast(rateChanged ? `Saved. ${n} day(s) updated to the new rate.` : "Saved");
+      S.editW = null;
+    } else {
+      S.cfg.workers.push({ id: uid("w"), name, phone, wage, ot, start, end, active: true, joined: today() });
+      toast(name + " added");
+    }
+    saveCfg(); render();
+  }
+});
+
+/* ============ Export / Import ============ */
+function save(filename, data) {
+  const type = filename.endsWith(".csv") ? "text/csv;charset=utf-8" : "application/json";
+  const url = URL.createObjectURL(new Blob([data], { type }));
+  const a = document.createElement("a"); a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  toast("Downloaded " + filename);
+}
+function exportJSON() {
+  const days = Object.keys(S.days).sort().map(d => S.days[d]);
+  save("hazri-khata-backup-" + today() + ".json", JSON.stringify({ app: "hazri-khata", version: 1, exportedAt: new Date().toISOString(), config: S.cfg, days }, null, 1));
+}
+function exportCSV() {
+  const ym = S.month, q = v => '"' + String(v).replace(/"/g, '""') + '"', R = p => (p / 100).toFixed(2);
+  const lines = [["Account", monthName(ym)].map(q).join(","), "",
+    ["Worker", "Days present", "Days worked", "Wages", "OT time (h:mm)", "OT Rs", "Material", "Total earned", "Advance", "Salary paid", "Previous balance", "Balance", "Food (free)"].map(q).join(",")];
+  for (const r of monthData(ym)) lines.push([r.name, r.t.present, fmtHazri(r.t.hazri), R(r.t.wageAmt), fmtHM(r.t.otMin), R(r.t.otAmt), R(r.t.mat), R(r.earned + r.t.mat), R(r.t.adv), R(r.t.pay), R(r.opening), R(r.closing), R(r.t.food)].map(q).join(","));
+  lines.push("", ["Date", "Worker", "Days worked", "In", "Out", "OT (h:mm)", "Wages", "OT Rs", "Day total", "Note"].map(q).join(","));
+  for (let i = 1; i <= daysInMonth(ym); i++) {
+    const d = ym + "-" + pad(i), day = S.days[d]; if (!day) continue;
+    for (const wid in day.att) { const r = day.att[wid], a = recAmounts(r), w = worker(wid); lines.push([d, w ? w.name : wid, r.h, r.in, r.out, fmtHM(r.ot), R(a.hz), R(a.ot), R(a.total), r.note || ""].map(q).join(",")); }
+  }
+  lines.push("", ["Date", "Time", "Worker", "Type", "Amount", "Note"].map(q).join(","));
+  for (let i = 1; i <= daysInMonth(ym); i++) {
+    const d = ym + "-" + pad(i), day = S.days[d]; if (!day) continue;
+    for (const x of day.tx) { const w = worker(x.w); lines.push([d, x.tm || "", w ? w.name : x.w, TX[x.t] ? TX[x.t].label : x.t, R(x.amt), x.note || ""].map(q).join(",")); }
+  }
+  save("account-" + ym + ".csv", "﻿" + lines.join("\r\n"));
+}
+function readImport(file) {
+  if (!file) return;
+  const fr = new FileReader();
+  fr.onload = () => {
+    try {
+      const o = JSON.parse(fr.result);
+      if (!o || o.app !== "hazri-khata" || !o.config || !Array.isArray(o.config.workers) || !Array.isArray(o.days)) throw 0;
+      for (const d of o.days) if (!d || !DATE_RE.test(d.d) || typeof d.att !== "object" || !Array.isArray(d.tx)) throw 0;
+      S.importData = o; render();
+    } catch (e) { toast("This is not a Hazri Khata backup file"); }
+  };
+  fr.readAsText(file);
+}
+function doImport() {
+  const o = S.importData; if (!o) return;
+  const ids = new Set(S.cfg.workers.map(w => w.id));
+  for (const w of o.config.workers) { if (ids.has(w.id)) Object.assign(worker(w.id), w); else S.cfg.workers.push(w); }
+  let minY = S.cfg.firstYear;
+  for (const d of o.days) { S.days[d.d] = { d: d.d, att: clone(d.att), tx: clone(d.tx) }; minY = Math.min(minY, Number(d.d.slice(0, 4))); }
+  S.cfg.firstYear = minY; saveCfg();
+  for (const d of o.days) saveDay(d.d, 0);
+  S.importData = null; render(); toast("Restoring " + o.days.length + " days of data…");
+}
+
+boot();
+})();
+</script>
+</body>
+</html>
