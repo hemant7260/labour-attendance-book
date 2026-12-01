@@ -94,6 +94,15 @@ grant select, insert, update, delete on public.days to authenticated;
 grant select on public.history to authenticated;
 revoke all on public.app_config, public.days, public.history, public.admins from anon;
 
+-- Keep-awake check used by the daily GitHub job (.github/workflows/keep-supabase-awake.yml).
+-- Returns 1 and reads no data, so it is safe for the public key.
+create or replace function public.keepalive()
+returns integer
+language sql
+stable
+as $$ select 1; $$;
+grant execute on function public.keepalive() to anon;
+
 -- 6. AFTER you create your admin login (Authentication -> Users -> Add user),
 --    run this line with YOUR email to make that login the admin:
 --

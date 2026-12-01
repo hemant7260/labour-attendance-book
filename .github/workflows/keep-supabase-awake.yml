@@ -1,0 +1,48 @@
+# Pings the Supabase database every day so the free project never pauses for inactivity.
+# Uses only the public (publishable) key and a tiny function that returns 1; no data is read.
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: "17 3 * * *"   # every day at 08:47 IST
+  workflow_dispatch:        # "Run workflow" button for a manual test
+
+permissions:
+  contents: write           # only to make a tiny commit every ~45 days (see last step)
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase
+        env:
+          SUPABASE_URL: https://jgczsfucmrjudhmytrhy.supabase.co
+          SUPABASE_KEY: sb_publishable_B9bpCRW5ttAiiOaV5-rYnw_syKs_BBS
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -s -o /tmp/out -w "%{http_code}" -X POST "$SUPABASE_URL/rest/v1/rpc/keepalive" \
+              -H "apikey: $SUPABASE_KEY" -H "Content-Type: application/json" -d '{}')
+            echo "Attempt $i: HTTP $code $(cat /tmp/out)"
+            [ "$code" = "200" ] && exit 0
+            sleep 20
+          done
+          echo "Supabase did not answer. If the project is paused, open supabase.com and click Restore."
+          exit 1
+
+      # GitHub turns off scheduled jobs in repos with no commits for 60 days.
+      # This keeps the schedule alive by committing a date file when the repo has been quiet for 45+ days.
+      - uses: actions/checkout@v4
+      - name: Keep the schedule alive
+        run: |
+          last=$(git log -1 --format=%ct)
+          now=$(date +%s)
+          if [ $(( (now - last) / 86400 )) -ge 45 ]; then
+            date -u +%Y-%m-%dT%H:%M:%SZ > .github/last-keepalive.txt
+            git config user.name "keepalive-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .github/last-keepalive.txt
+            git commit -m "Keepalive: $(date -u +%Y-%m-%d)"
+            git push
+          else
+            echo "Repo active recently; nothing to commit."
+          fi
