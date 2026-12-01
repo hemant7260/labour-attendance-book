@@ -195,6 +195,8 @@ function rs(paise) {
   return (neg ? "−₹" : "₹") + s;
 }
 const toMin = hm => { if (!hm || !/^\d{1,2}:\d{2}$/.test(hm)) return null; const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
+const fmt12 = min => { const h = Math.floor(min / 60) % 24, m = min % 60; return ((h % 12) || 12) + ":" + pad(m) + (h < 12 ? " AM" : " PM"); };
+const MAX_AMT = 10000000 * 100; // ₹1 crore: anything bigger is a typing mistake
 const fmtHM = min => { min = Math.max(0, Math.round(min || 0)); return Math.floor(min / 60) + ":" + pad(min % 60); };
 function parseDur(s) { // "2:30" / "2.5" / "2" hours -> minutes
   s = String(s || "").trim(); if (s === "") return 0;
@@ -289,13 +291,14 @@ function setSaveState() {
   if (lastErr) { el.textContent = "Not saved — check internet (" + lastErr + ")"; el.className = "err"; return; }
   el.className = "";
   const busy = pendingWrites > 0 || S.dirty.size;
-  el.textContent = busy ? "Saving…" : S.syncing ? "Updating…" : "All saved ✓";
+  el.textContent = S.demo ? "Demo — nothing is saved" : busy ? "Saving…" : S.syncing ? "Updating…" : "All saved ✓";
   if (!busy && !S.syncing) saveCache();
 }
 /* Saved copy on this device, so the app opens instantly; fresh data is fetched right after */
 const CACHE_KEY = "hk_cache_v1";
 let cacheT;
 function saveCache() {
+  if (S.demo) return; // never mix demo data into the real saved copy
   clearTimeout(cacheT);
   cacheT = setTimeout(() => { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ cfg: S.cfg, days: S.days, at: Date.now() })); } catch (e) {} }, 400);
 }
@@ -372,7 +375,49 @@ $app.addEventListener("focusout", () => setTimeout(() => {
 }, 0));
 
 let SB = null;
+/* ---- Demo mode: sample data in memory only. Nothing is read from or saved to the real database. ---- */
+const DEMO = new URLSearchParams(location.search).has("demo");
+function demoDb() {
+  const ok = Promise.resolve({ data: null, error: null });
+  return { from: () => ({ upsert: () => ok, delete: () => ({ eq: () => ok }) }) };
+}
+function demoData() {
+  const W = (id, name, trade, wage, ot) => ({ id, name: name + " (demo)", trade, phone: "", wage: wage * 100, ot: ot * 100, start: "09:00", end: "18:00", active: true, joined: addDays(today(), -10) });
+  const workers = [W("dw1", "Ramesh", "Civil", 600, 77), W("dw2", "Suresh", "Carpenter", 800, 100), W("dw3", "Mohan", "Painter", 700, 90), W("dw4", "Raju", "POP", 650, 80)];
+  const rec = (w, h, inT, outT) => { const r = { h, in: h > 0 ? inT : "", out: h > 0 ? outT : "", ot: 0, otm: false, wage: w.wage, rate: w.ot, note: "" }; if (h > 0 && h <= 1) r.ot = autoOT(r, w); return r; };
+  const days = {};
+  const plan = [ // [daysAgo, [h, in, out] per worker]
+    [5, [[1, "09:00", "18:00"], [1, "09:00", "20:00"], [1, "09:20", "18:00"], [0]]],
+    [4, [[1, "09:00", "19:00"], [2, "09:00", "18:00"], [0.5, "09:00", "13:00"], [1, "09:00", "18:00"]]],
+    [3, [[1.5, "09:00", "18:00"], [1, "09:00", "18:00"], [1, "09:00", "18:00"], [1, "09:45", "18:00"]]],
+    [2, [[0], [1, "09:00", "20:00"], [1, "09:00", "18:00"], [2, "09:00", "18:00"]]],
+    [1, [[1, "09:00", "18:00"], [1, "09:00", "18:00"], [1, "09:00", "18:30"], [1, "09:00", "18:00"]]],
+  ];
+  for (const [ago, hs] of plan) {
+    const d = addDays(today(), -ago), att = {};
+    workers.forEach((w, i) => { const [h, a, b] = hs[i]; att[w.id] = rec(w, h, a, b); });
+    days[d] = { d, att, tx: [] };
+  }
+  const tx = (ago, w, t, rupees, note, extra) => { const d = addDays(today(), -ago); (days[d] || (days[d] = { d, att: {}, tx: [] })).tx.push(Object.assign({ id: uid("t"), w, t, amt: rupees * 100, note, tm: "18:30" }, extra || {})); };
+  tx(5, "dw1", "adv", 500, "");
+  tx(4, "dw2", "mat", 350, "2 bags cement");
+  tx(4, "dw1", "trv", 40, "Dadar to site", { mode: "Train", trip: "both" });
+  tx(4, "dw2", "trv", 40, "Dadar to site", { mode: "Train", trip: "both" });
+  tx(3, "dw3", "food", 60, "Lunch");
+  tx(2, "dw4", "trv", 30, "", { mode: "Metro", trip: "one" });
+  tx(1, "dw2", "pay", 1000, "Part payment");
+  return { cfg: { workers, firstYear: new Date().getFullYear() }, days };
+}
+function startDemo() {
+  const d = demoData();
+  S.demo = true; S.db = demoDb(); S.cfg = d.cfg; S.days = d.days;
+  S.date = addDays(today(), -1); S.month = S.date.slice(0, 7); S.tab = "hazri"; // open on the latest sample day
+  window.__demoState = S; // lets testers inspect the demo; real mode never sets this
+  document.getElementById("logout").textContent = "Exit demo";
+  showApp(); setSaveState(); render();
+}
 async function boot() {
+  if (DEMO) { startDemo(); return; }
   const cfg = window.HK_CONFIG || {};
   const st = document.getElementById("saveState");
   if (!window.supabase || !cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY || /YOUR_/.test(cfg.SUPABASE_URL + cfg.SUPABASE_ANON_KEY)) {
@@ -394,7 +439,9 @@ function showLogin(msg) {
     ${msg ? `<div class="notice">${esc(msg)}</div>` : ""}
     <label class="f">Email<input type="email" id="lgEmail" autocomplete="username" required></label>
     <label class="f">Password<input type="password" id="lgPass" autocomplete="current-password" required></label>
-    <button class="btn pri" type="submit">Log in</button></form>`;
+    <button class="btn pri" type="submit">Log in</button>
+    <a class="btn" href="?demo" style="text-align:center;text-decoration:none">Try the demo with sample data</a>
+    <div class="muted small">The demo uses made-up workers and saves nothing.</div></form>`;
 }
 function showApp() {
   S.ready = true;
@@ -426,6 +473,7 @@ async function startApp() {
   }
 }
 document.getElementById("logout").addEventListener("click", async () => {
+  if (S.demo) { location.href = location.pathname; return; }
   if (S.dirty.size || pendingWrites) { toast("Wait until everything is saved"); return; }
   clearCache(); await SB.auth.signOut(); location.reload();
 });
@@ -453,7 +501,8 @@ function render() {
   document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-current", String(b.dataset.tab === S.tab)));
   if (!S.db) return;
   if (!S.ready) { $app.innerHTML = '<div class="empty">Loading data…</div>'; return; }
-  const ro = S.readOnly ? '<div class="notice">You can only view this. Only the admin can make changes.</div>' : "";
+  const ro = (S.demo ? '<div class="notice"><b>Demo mode.</b> These are made-up workers. Try anything: changes stay on this screen only and disappear when you close the app.</div>' : "")
+    + (S.readOnly ? '<div class="notice">You can only view this. Only the admin can make changes.</div>' : "");
   const v = { hazri: vHazri, lenden: vLenden, hisaab: vHisaab, saal: vSaal, labour: vLabour, backup: vBackup }[S.tab] || vHazri;
   $app.innerHTML = ro + v();
 }
@@ -828,7 +877,18 @@ $app.addEventListener("change", e => {
   }
   const f = el.dataset.f, row = el.closest(".wrow"); if (!f || !row) return;
   const wid = row.dataset.w;
-  if (f === "in" || f === "out") setAtt(wid, { [f]: el.value });
+  if (f === "in" || f === "out") {
+    const r = (S.days[S.date] || { att: {} }).att[wid] || {};
+    const i = toMin(f === "in" ? el.value : r.in), o = toMin(f === "out" ? el.value : r.out);
+    if (i != null && o != null) {
+      const worked = o >= i ? o - i : o + 1440 - i; // out before in = went past midnight
+      if (worked === 0 || worked > 16 * 60) { // over 16 hours is almost always a typing mistake (e.g. 8 AM instead of 8 PM)
+        toast(`In ${fmt12(i)} and Out ${fmt12(o)} don't look right (${fmtHM(worked)} hours). Check AM / PM.`);
+        el.value = r[f] || ""; return;
+      }
+    }
+    setAtt(wid, { [f]: el.value });
+  }
   else if (f === "note") setAtt(wid, { note: el.value.slice(0, 200) });
   else if (f === "ot") {
     const m = parseDur(el.value);
@@ -844,6 +904,7 @@ $app.addEventListener("submit", e => {
     if (!DATE_RE.test(d)) return toast("Choose a valid date");
     if (!worker(w)) return toast("Choose a worker");
     if (!amt || Number.isNaN(amt) || amt <= 0) return toast("Enter a valid amount (like 500 or 250.50)");
+    if (amt > 1000000 * 100) return toast("Amount looks too big (over ₹10,00,000). Check the number.");
     const ed = S.txEdit;
     const extra = t === "trv" ? { mode: document.getElementById("txMode").value, trip: document.getElementById("txTrip").value } : {};
     const allBox = document.getElementById("txAll");
@@ -864,14 +925,25 @@ $app.addEventListener("submit", e => {
   if (e.target.id === "wForm") {
     const name = document.getElementById("wName").value.trim().slice(0, 60);
     const wage = parseMoney(document.getElementById("wWage").value), ot = parseMoney(document.getElementById("wOt").value);
-    const start = document.getElementById("wStart").value, end = document.getElementById("wEnd").value, phone = document.getElementById("wPhone").value.trim().slice(0, 20);
+    const start = document.getElementById("wStart").value, end = document.getElementById("wEnd").value;
+    let phone = document.getElementById("wPhone").value.replace(/[\s()-]/g, "");
     let trade = document.getElementById("wTrade").value.trim().replace(/\s+/g, " ").slice(0, 30);
     const known = allTrades().find(t => t.toLowerCase() === trade.toLowerCase()); if (known) trade = known; // "civil" -> "Civil"
-    if (!name) return toast("Enter a name");
+    if (name.length < 2) return toast("Enter the worker's name (at least 2 letters)");
+    if (!/[A-Za-zऀ-ॿ]/.test(name)) return toast("Name must have letters, not only numbers or symbols");
+    const twin = S.cfg.workers.find(x => x.id !== S.editW && x.name.trim().toLowerCase() === name.toLowerCase());
+    if (twin) return toast(`"${twin.name}" already exists. Add a surname or village to tell them apart.`);
     if (!trade || trade === "Not set") return toast("Choose a work type (Civil, Carpenter, Painter, POP)");
-    if (wage == null || Number.isNaN(wage) || wage <= 0) return toast("Enter a valid daily wage");
-    if (ot == null || Number.isNaN(ot)) return toast("Enter the OT rate (0 is fine)");
+    if (phone) {
+      phone = phone.replace(/^(\+91|0091|91(?=\d{10}$)|0(?=\d{10}$))/, "");
+      if (!/^[6-9]\d{9}$/.test(phone)) return toast("Phone must be a 10-digit mobile number (or leave it empty)");
+    }
+    if (wage == null || Number.isNaN(wage) || wage <= 0) return toast("Enter a valid daily wage, like 600 or 650.50");
+    if (wage > 100000 * 100) return toast("Daily wage looks too big (over ₹1,00,000). Check the number.");
+    if (ot == null || Number.isNaN(ot)) return toast("Enter the OT rate per hour (0 is fine)");
+    if (ot > 10000 * 100) return toast("OT rate looks too big (over ₹10,000 per hour). Check the number.");
     if (toMin(start) == null || toMin(end) == null) return toast("Choose valid shift times");
+    if (toMin(end) <= toMin(start)) return toast("Shift end must be after shift start (check AM / PM)");
     if (S.editW) {
       const w = worker(S.editW), from = document.getElementById("wFrom").value;
       const rateChanged = w.wage !== wage || w.ot !== ot, shiftChanged = w.end !== end;
