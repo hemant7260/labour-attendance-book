@@ -122,7 +122,7 @@ tr.click{cursor:pointer} tr.click:hover td{background:var(--sunk)}
 .formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
 .txitem{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .txitem:last-child{border-bottom:0}
-.t-adv{color:var(--bad)} .t-pay{color:var(--accent)} .t-mat{color:var(--good)} .t-food{color:var(--muted)}
+.t-adv{color:var(--bad)} .t-pay{color:var(--accent)} .t-mat{color:var(--good)} .t-trv{color:var(--good)} .t-food{color:var(--muted)}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:14px;z-index:20;max-width:90vw}
 textarea.slip{width:100%;min-height:220px;font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
 .panel,.kpi,.wrow,.tablewrap,.empty{border-radius:16px}
@@ -220,8 +220,12 @@ function autoOT(r, w) { // minutes worked after shift end
   return Math.max(0, out - e);
 }
 function lateMin(r, w) { const i = toMin(r.in), s = toMin(w && w.start); if (i == null || s == null || !(r.h > 0)) return 0; return Math.max(0, i - s); }
-const blankTot = () => ({ present: 0, hazri: 0, wageAmt: 0, otMin: 0, otAmt: 0, adv: 0, pay: 0, mat: 0, food: 0, late: 0, absent: 0 });
-const netOf = t => t.wageAmt + t.otAmt + t.mat - t.adv - t.pay;
+const blankTot = () => ({ present: 0, hazri: 0, wageAmt: 0, otMin: 0, otAmt: 0, adv: 0, pay: 0, mat: 0, trv: 0, food: 0, late: 0, absent: 0 });
+// what you owe the worker: wages + OT + money they spent for you (material, travel) − what you already gave
+const netOf = t => t.wageAmt + t.otAmt + t.mat + t.trv - t.adv - t.pay;
+const ADDS = { mat: 1, trv: 1 }, SUBS = { adv: 1, pay: 1 }; // food: record only
+const txDelta = x => ADDS[x.t] ? x.amt : SUBS[x.t] ? -x.amt : 0;
+const TRAVEL_MODES = ["Auto / Rickshaw", "Bus", "Train", "Metro", "Taxi / Cab", "Bike / Petrol", "Other"];
 // totals per worker for dates where test(d) is true
 function totals(test) {
   const out = {};
@@ -245,6 +249,7 @@ const TX = {
   adv: { label: "Advance", help: "Deducted from salary" },
   pay: { label: "Salary Paid", help: "Deducted from balance" },
   mat: { label: "Material Cost", help: "Worker bought material with own money — added to balance" },
+  trv: { label: "Travel", help: "Worker paid fare (rickshaw, bus, train, metro) — added to balance" },
   food: { label: "Food / Tea", help: "Free — record only, not counted in salary" },
 };
 const txName = t => TX[t] ? TX[t].label : t;
@@ -517,17 +522,21 @@ function txForm(defDate, lockDate) {
     ${lockDate ? `<input type="hidden" id="txDate" value="${defDate}">` : `<label class="f">Date<input type="date" id="txDate" value="${e ? e.d : defDate}" required></label>`}
     <label class="f">Worker<select id="txW" required>${workerOptions(e ? e.w : "", false)}</select></label>
     <label class="f">Type<select id="txT">${txTypeOptions(e ? e.t : "adv")}</select></label>
+    <label class="f" id="txModeBox" ${e && e.t === "trv" ? "" : "hidden"}>Travel by<select id="txMode">${TRAVEL_MODES.map(m => `<option ${e && e.mode === m ? "selected" : ""}>${m}</option>`).join("")}</select></label>
+    <label class="f" id="txTripBox" ${e && e.t === "trv" ? "" : "hidden"}>Trip<select id="txTrip"><option value="both" ${!e || e.trip !== "one" ? "selected" : ""}>Going + return</option><option value="one" ${e && e.trip === "one" ? "selected" : ""}>One way</option></select></label>
     <label class="f">Amount ₹<input id="txAmt" inputmode="decimal" placeholder="0" value="${e ? (e.amt / 100).toString() : ""}" required></label>
-    <label class="f">Note<input id="txNote" placeholder="e.g. 2 bags cement" value="${e ? esc(e.note) : ""}"></label>
-    <div class="row"><button class="btn pri" type="submit">${e ? "Update" : "Add"}</button>${e ? '<button class="btn" type="button" data-act="txcancel">Cancel</button>' : ""}</div>
-    <div class="small muted" style="grid-column:1/-1">Advance &amp; Salary Paid are deducted · Material Cost is added to the balance · Food is free, record only.</div>
+    <label class="f">Note<input id="txNote" placeholder="${e && e.t === "trv" ? "e.g. Andheri to site" : "e.g. 2 bags cement"}" value="${e ? esc(e.note) : ""}"></label>
+    ${e && e.id ? "" : `<label class="f" id="txAllBox" ${e && e.t === "trv" ? "" : "hidden"}>Same for<select id="txAll"><option value="">Only this worker</option><option value="all">Every worker present that day</option></select></label>`}
+    <div class="row"><button class="btn pri" type="submit">${e && e.id ? "Update" : "Add"}</button>${e ? '<button class="btn" type="button" data-act="txcancel">Cancel</button>' : ""}</div>
+    <div class="small muted" style="grid-column:1/-1">Advance &amp; Salary Paid are deducted · Material Cost and Travel are added to the balance · Food is free, record only.</div>
   </form>`;
 }
+const txDesc = x => x.t === "trv" ? [x.mode, x.trip === "one" ? "one way" : x.trip === "both" ? "going + return" : ""].filter(Boolean).join(", ") : "";
 function txList(list, showDate) {
   if (!list.length) return `<div class="muted small">No entries.</div>`;
   return `<div>${list.map(x => {
     const w = worker(x.w);
-    return `<div class="txitem"><div><b>${esc(w ? w.name : "?")}</b> · <span class="t-${x.t}">${txName(x.t)}</span>${x.note ? ` · <span class="muted">${esc(x.note)}</span>` : ""}
+    return `<div class="txitem"><div><b>${esc(w ? w.name : "?")}</b> · <span class="t-${x.t}">${txName(x.t)}</span>${txDesc(x) ? ` <span class="chip">${esc(txDesc(x))}</span>` : ""}${x.note ? ` · <span class="muted">${esc(x.note)}</span>` : ""}
       <div class="small muted">${showDate ? esc(shortDay(x.d)) + " · " : ""}${esc(x.tm || "")}</div></div>
       <div class="row"><b class="t-${x.t}">${rs(x.amt)}</b>${S.readOnly ? "" : `<button class="btn sm" data-act="txedit" data-id="${esc(x.id)}" data-d="${esc(x.d)}">Edit</button><button class="btn sm danger" data-act="txdel" data-id="${esc(x.id)}" data-d="${esc(x.d)}">Delete</button>`}</div></div>`;
   }).join("")}</div>`;
@@ -558,15 +567,15 @@ function monthData(ym) {
   const rows = [...ids].map(id => {
     const w = worker(id), t = mon[id] || blankTot(), o = open[id] ? netOf(open[id]) : 0;
     const earned = t.wageAmt + t.otAmt;
-    return { id, name: w ? w.name : "(removed)", trade: tradeOf(w), t, opening: o, earned, closing: o + earned + t.mat - t.adv - t.pay };
+    return { id, name: w ? w.name : "(removed)", trade: tradeOf(w), t, opening: o, earned, closing: o + netOf(t) };
   }).sort((a, b) => a.trade.localeCompare(b.trade) || a.name.localeCompare(b.name));
   return rows;
 }
 function tradeSummary(rows) {
   const by = {};
   for (const r of rows) {
-    const g = by[r.trade] || (by[r.trade] = { trade: r.trade, workers: 0, hazri: 0, earned: 0, mat: 0, adv: 0, pay: 0, closing: 0 });
-    g.workers++; g.hazri += r.t.hazri; g.earned += r.earned; g.mat += r.t.mat; g.adv += r.t.adv; g.pay += r.t.pay; g.closing += r.closing;
+    const g = by[r.trade] || (by[r.trade] = { trade: r.trade, workers: 0, hazri: 0, earned: 0, mat: 0, trv: 0, adv: 0, pay: 0, closing: 0 });
+    g.workers++; g.hazri += r.t.hazri; g.earned += r.earned; g.mat += r.t.mat; g.trv += r.t.trv; g.adv += r.t.adv; g.pay += r.t.pay; g.closing += r.closing;
   }
   return Object.values(by).sort((a, b) => a.trade.localeCompare(b.trade));
 }
@@ -581,20 +590,21 @@ function vHisaab() {
       <div class="kpi"><span>Days worked</span><b>${fmtHazri(T.t.hazri)}</b></div>
       <div class="kpi"><span>Wages</span><b>${rs(T.t.wageAmt)}</b></div>
       <div class="kpi"><span>OT (${fmtHM(T.t.otMin)} hr)</span><b>${rs(T.t.otAmt)}</b></div>
+      <div class="kpi"><span>Travel</span><b>${rs(T.t.trv)}</b></div>
       <div class="kpi"><span>Advance</span><b>${rs(T.t.adv)}</b></div>
       <div class="kpi"><span>Still to pay</span><b>${rs(rows.filter(r => r.closing > 0).reduce((s, r) => s + r.closing, 0))}</b></div>
     </div>`;
   if (!allRows.length) return h + noWorkers();
   h += tradeFilter();
   if (!rows.length) return h + `<div class="empty">No ${esc(S.trade)} workers this month.</div>`;
-  h += `<div class="small muted">Balance = Previous balance + Wages + OT + Material − Advance − Salary Paid. <span class="pos">Green</span> = you owe the worker, <span class="neg">Amber</span> = the worker owes you. Tap a name for the day-by-day account.</div>
-  <div class="tablewrap"><table><thead><tr><th>Worker</th><th class="l">Work type</th><th>Days present</th><th>Days worked</th><th>Wages</th><th>OT time</th><th>OT ₹</th><th>Material</th><th>Total earned</th><th>Advance</th><th>Salary paid</th><th>Previous balance</th><th>Balance</th><th>Food (free)</th></tr></thead><tbody>`;
-  for (const r of rows) h += `<tr class="click" data-act="detail" data-id="${esc(r.id)}"><td><b>${esc(r.name)}</b></td><td class="l"><span class="chip">${esc(r.trade)}</span></td><td>${r.t.present}</td><td>${fmtHazri(r.t.hazri)}</td><td>${rs(r.t.wageAmt)}</td><td>${fmtHM(r.t.otMin)}</td><td>${rs(r.t.otAmt)}</td><td>${rs(r.t.mat)}</td><td><b>${rs(r.earned + r.t.mat)}</b></td><td>${rs(r.t.adv)}</td><td>${rs(r.t.pay)}</td><td>${bal(r.opening)}</td><td>${bal(r.closing)}</td><td class="muted">${rs(r.t.food)}</td></tr>`;
-  h += `<tr class="tot"><td>Total${S.trade ? " " + esc(S.trade) : ""}</td><td></td><td>${T.t.present}</td><td>${fmtHazri(T.t.hazri)}</td><td>${rs(T.t.wageAmt)}</td><td>${fmtHM(T.t.otMin)}</td><td>${rs(T.t.otAmt)}</td><td>${rs(T.t.mat)}</td><td>${rs(T.earned + T.t.mat)}</td><td>${rs(T.t.adv)}</td><td>${rs(T.t.pay)}</td><td>${rs(T.opening)}</td><td>${rs(T.closing)}</td><td>${rs(T.t.food)}</td></tr></tbody></table></div>`;
+  h += `<div class="small muted">Balance = Previous balance + Wages + OT + Material + Travel − Advance − Salary Paid. <span class="pos">Green</span> = you owe the worker, <span class="neg">Amber</span> = the worker owes you. Tap a name for the day-by-day account.</div>
+  <div class="tablewrap"><table><thead><tr><th>Worker</th><th class="l">Work type</th><th>Days present</th><th>Days worked</th><th>Wages</th><th>OT time</th><th>OT ₹</th><th>Material</th><th>Travel</th><th>Total earned</th><th>Advance</th><th>Salary paid</th><th>Previous balance</th><th>Balance</th><th>Food (free)</th></tr></thead><tbody>`;
+  for (const r of rows) h += `<tr class="click" data-act="detail" data-id="${esc(r.id)}"><td><b>${esc(r.name)}</b></td><td class="l"><span class="chip">${esc(r.trade)}</span></td><td>${r.t.present}</td><td>${fmtHazri(r.t.hazri)}</td><td>${rs(r.t.wageAmt)}</td><td>${fmtHM(r.t.otMin)}</td><td>${rs(r.t.otAmt)}</td><td>${rs(r.t.mat)}</td><td>${rs(r.t.trv)}</td><td><b>${rs(r.earned + r.t.mat + r.t.trv)}</b></td><td>${rs(r.t.adv)}</td><td>${rs(r.t.pay)}</td><td>${bal(r.opening)}</td><td>${bal(r.closing)}</td><td class="muted">${rs(r.t.food)}</td></tr>`;
+  h += `<tr class="tot"><td>Total${S.trade ? " " + esc(S.trade) : ""}</td><td></td><td>${T.t.present}</td><td>${fmtHazri(T.t.hazri)}</td><td>${rs(T.t.wageAmt)}</td><td>${fmtHM(T.t.otMin)}</td><td>${rs(T.t.otAmt)}</td><td>${rs(T.t.mat)}</td><td>${rs(T.t.trv)}</td><td>${rs(T.earned + T.t.mat + T.t.trv)}</td><td>${rs(T.t.adv)}</td><td>${rs(T.t.pay)}</td><td>${rs(T.opening)}</td><td>${rs(T.closing)}</td><td>${rs(T.t.food)}</td></tr></tbody></table></div>`;
   const ts = tradeSummary(allRows);
   if (ts.length > 1) {
-    h += `<h3>By work type</h3><div class="tablewrap"><table><thead><tr><th>Work type</th><th>Workers</th><th>Days worked</th><th>Wages + OT</th><th>Material</th><th>Advance</th><th>Salary paid</th><th>Balance</th></tr></thead><tbody>`;
-    for (const g of ts) h += `<tr class="click" data-act="trade" data-v="${esc(g.trade)}"><td><b>${esc(g.trade)}</b></td><td>${g.workers}</td><td>${fmtHazri(g.hazri)}</td><td>${rs(g.earned)}</td><td>${rs(g.mat)}</td><td>${rs(g.adv)}</td><td>${rs(g.pay)}</td><td>${bal(g.closing)}</td></tr>`;
+    h += `<h3>By work type</h3><div class="tablewrap"><table><thead><tr><th>Work type</th><th>Workers</th><th>Days worked</th><th>Wages + OT</th><th>Material</th><th>Travel</th><th>Advance</th><th>Salary paid</th><th>Balance</th></tr></thead><tbody>`;
+    for (const g of ts) h += `<tr class="click" data-act="trade" data-v="${esc(g.trade)}"><td><b>${esc(g.trade)}</b></td><td>${g.workers}</td><td>${fmtHazri(g.hazri)}</td><td>${rs(g.earned)}</td><td>${rs(g.mat)}</td><td>${rs(g.trv)}</td><td>${rs(g.adv)}</td><td>${rs(g.pay)}</td><td>${bal(g.closing)}</td></tr>`;
     h += `</tbody></table></div>`;
   }
   return h;
@@ -610,7 +620,7 @@ function ledger(wid, ym) {
     if (!r && !txs.length) continue;
     let delta = 0; const a = r ? recAmounts(r) : null;
     if (a) delta += a.total;
-    for (const x of txs) { if (x.t === "mat") delta += x.amt; if (x.t === "adv" || x.t === "pay") delta -= x.amt; }
+    for (const x of txs) delta += txDelta(x);
     run += delta;
     lines.push({ d, r, a, txs, run });
   }
@@ -635,7 +645,7 @@ function vDetail() {
     h += `<tr><td>${esc(shortDay(l.d))}</td><td>${l.r ? (l.r.h === 0 ? '<span class="chip bad">A</span>' : fmtHazri(l.r.h)) : "—"}</td>
       <td class="l">${l.r && l.r.h > 0 ? esc((l.r.in || "?") + " – " + (l.r.out || "?")) + (late ? ` <span class="chip late">late ${late}m</span>` : "") : ""}</td>
       <td>${l.r && l.r.ot ? fmtHM(l.r.ot) + " · " + rs(l.a.ot) : ""}</td><td>${l.a ? rs(l.a.total) : ""}</td>
-      <td class="l">${l.txs.map(x => `<span class="t-${x.t}">${txName(x.t)} ${rs(x.amt)}</span>${x.note ? " <span class='muted'>(" + esc(x.note) + ")</span>" : ""}`).join("<br>")}</td><td>${bal(l.run)}</td></tr>`;
+      <td class="l">${l.txs.map(x => `<span class="t-${x.t}">${txName(x.t)} ${rs(x.amt)}</span>${txDesc(x) || x.note ? " <span class='muted'>(" + esc([txDesc(x), x.note].filter(Boolean).join(", ")) + ")</span>" : ""}`).join("<br>")}</td><td>${bal(l.run)}</td></tr>`;
   }
   h += `<tr class="tot"><td colspan="6">Balance at month end</td><td>${bal(L.closing)}</td></tr></tbody></table></div>
   <div class="panel"><h3>Account slip<small>Copy and send on WhatsApp</small></h3>
@@ -653,6 +663,7 @@ function slipText(w, ym, t, L) {
     "Wages            : " + rs(t.wageAmt),
     "Overtime (" + fmtHM(t.otMin) + " hr) : " + rs(t.otAmt),
     "Material cost    : " + rs(t.mat),
+    "Travel           : " + rs(t.trv),
     "Advance taken    : -" + rs(t.adv),
     "Salary paid      : -" + rs(t.pay),
     "Previous balance : " + rs(L.opening),
@@ -672,15 +683,15 @@ function slipText(w, ym, t, L) {
 function vSaal() {
   const y = S.year;
   let h = `<div class="spread"><h2>Yearly Summary</h2><div class="row"><button class="btn sm" data-act="yr" data-v="-1" aria-label="Previous year">◀</button><b style="font-size:18px">${y}</b><button class="btn sm" data-act="yr" data-v="1" aria-label="Next year">▶</button></div></div>
-  <div class="tablewrap"><table><thead><tr><th>Month</th><th>Days worked</th><th>Wages</th><th>OT time</th><th>OT ₹</th><th>Material</th><th>Advance</th><th>Salary paid</th><th>Food (free)</th></tr></thead><tbody>`;
+  <div class="tablewrap"><table><thead><tr><th>Month</th><th>Days worked</th><th>Wages</th><th>OT time</th><th>OT ₹</th><th>Material</th><th>Travel</th><th>Advance</th><th>Salary paid</th><th>Food (free)</th></tr></thead><tbody>`;
   const Y = blankTot();
   for (let m = 1; m <= 12; m++) {
     const ym = y + "-" + pad(m), all = totals(d => d.startsWith(ym + "-")), t = blankTot();
     for (const id in all) for (const k in t) t[k] += all[id][k];
     for (const k in Y) Y[k] += t[k];
-    h += `<tr class="click" data-act="gomonth" data-v="${ym}"><td>${esc(monthName(ym))}</td><td>${fmtHazri(t.hazri)}</td><td>${rs(t.wageAmt)}</td><td>${fmtHM(t.otMin)}</td><td>${rs(t.otAmt)}</td><td>${rs(t.mat)}</td><td>${rs(t.adv)}</td><td>${rs(t.pay)}</td><td>${rs(t.food)}</td></tr>`;
+    h += `<tr class="click" data-act="gomonth" data-v="${ym}"><td>${esc(monthName(ym))}</td><td>${fmtHazri(t.hazri)}</td><td>${rs(t.wageAmt)}</td><td>${fmtHM(t.otMin)}</td><td>${rs(t.otAmt)}</td><td>${rs(t.mat)}</td><td>${rs(t.trv)}</td><td>${rs(t.adv)}</td><td>${rs(t.pay)}</td><td>${rs(t.food)}</td></tr>`;
   }
-  h += `<tr class="tot"><td>Total ${y}</td><td>${fmtHazri(Y.hazri)}</td><td>${rs(Y.wageAmt)}</td><td>${fmtHM(Y.otMin)}</td><td>${rs(Y.otAmt)}</td><td>${rs(Y.mat)}</td><td>${rs(Y.adv)}</td><td>${rs(Y.pay)}</td><td>${rs(Y.food)}</td></tr></tbody></table></div>
+  h += `<tr class="tot"><td>Total ${y}</td><td>${fmtHazri(Y.hazri)}</td><td>${rs(Y.wageAmt)}</td><td>${fmtHM(Y.otMin)}</td><td>${rs(Y.otAmt)}</td><td>${rs(Y.mat)}</td><td>${rs(Y.trv)}</td><td>${rs(Y.adv)}</td><td>${rs(Y.pay)}</td><td>${rs(Y.food)}</td></tr></tbody></table></div>
   <div class="small muted">Tap a month to open its worker-by-worker account.</div>`;
   return h;
 }
@@ -809,6 +820,12 @@ $app.addEventListener("change", e => {
   if (el.id === "hzDate") { if (DATE_RE.test(el.value)) { S.date = el.value; ensureYear(Number(el.value.slice(0, 4))); el.blur(); render(); } return; }
   if (el.id === "monPick") { if (/^\d{4}-\d{2}$/.test(el.value)) { S.month = el.value; ensureYear(Number(el.value.slice(0, 4))); el.blur(); render(); } return; }
   if (el.id === "impFile") { readImport(el.files[0]); return; }
+  if (el.id === "txT") { // show travel fields only for Travel
+    const trv = el.value === "trv";
+    for (const id of ["txModeBox", "txTripBox", "txAllBox"]) { const b = document.getElementById(id); if (b) b.hidden = !trv; }
+    document.getElementById("txNote").placeholder = trv ? "e.g. Andheri to site" : "e.g. 2 bags cement";
+    return;
+  }
   const f = el.dataset.f, row = el.closest(".wrow"); if (!f || !row) return;
   const wid = row.dataset.w;
   if (f === "in" || f === "out") setAtt(wid, { [f]: el.value });
@@ -828,11 +845,21 @@ $app.addEventListener("submit", e => {
     if (!worker(w)) return toast("Choose a worker");
     if (!amt || Number.isNaN(amt) || amt <= 0) return toast("Enter a valid amount (like 500 or 250.50)");
     const ed = S.txEdit;
+    const extra = t === "trv" ? { mode: document.getElementById("txMode").value, trip: document.getElementById("txTrip").value } : {};
+    const allBox = document.getElementById("txAll");
+    const forAll = t === "trv" && allBox && allBox.value === "all";
+    let who = [w];
+    if (forAll) {
+      const day = S.days[d];
+      who = day ? Object.keys(day.att).filter(id => day.att[id].h > 0 && worker(id) && inTrade(worker(id))) : [];
+      if (!who.length) return toast("No worker is marked present on " + shortDay(d) + (S.trade ? " in " + S.trade : ""));
+    }
     if (ed && ed.id) { // remove old version (date may have changed)
       const od = S.days[ed.d]; if (od) { od.tx = od.tx.filter(x => x.id !== ed.id); if (ed.d !== d) saveDay(ed.d); }
     }
-    getDay(d).tx.push({ id: ed && ed.id ? ed.id : uid("t"), w, t, amt, note, tm: ed && ed.tm ? ed.tm : nowHM() });
-    saveDay(d); S.txEdit = null; render(); toast(TX[t].label + " " + rs(amt) + " saved");
+    for (const id of who) getDay(d).tx.push(Object.assign({ id: ed && ed.id ? ed.id : uid("t"), w: id, t, amt, note, tm: ed && ed.tm ? ed.tm : nowHM() }, extra));
+    saveDay(d); S.txEdit = null; render();
+    toast(who.length > 1 ? `${TX[t].label} ${rs(amt)} added for ${who.length} workers (total ${rs(amt * who.length)})` : TX[t].label + " " + rs(amt) + " saved");
   }
   if (e.target.id === "wForm") {
     const name = document.getElementById("wName").value.trim().slice(0, 60);
@@ -879,19 +906,19 @@ function exportJSON() {
 function exportCSV() {
   const ym = S.month, q = v => '"' + String(v).replace(/"/g, '""') + '"', R = p => (p / 100).toFixed(2);
   const lines = [["Account", monthName(ym)].map(q).join(","), "",
-    ["Worker", "Work type", "Days present", "Days worked", "Wages", "OT time (h:mm)", "OT Rs", "Material", "Total earned", "Advance", "Salary paid", "Previous balance", "Balance", "Food (free)"].map(q).join(",")];
-  for (const r of monthData(ym)) lines.push([r.name, r.trade, r.t.present, fmtHazri(r.t.hazri), R(r.t.wageAmt), fmtHM(r.t.otMin), R(r.t.otAmt), R(r.t.mat), R(r.earned + r.t.mat), R(r.t.adv), R(r.t.pay), R(r.opening), R(r.closing), R(r.t.food)].map(q).join(","));
-  lines.push("", ["Work type", "Workers", "Days worked", "Wages + OT", "Material", "Advance", "Salary paid", "Balance"].map(q).join(","));
-  for (const g of tradeSummary(monthData(ym))) lines.push([g.trade, g.workers, fmtHazri(g.hazri), R(g.earned), R(g.mat), R(g.adv), R(g.pay), R(g.closing)].map(q).join(","));
+    ["Worker", "Work type", "Days present", "Days worked", "Wages", "OT time (h:mm)", "OT Rs", "Material", "Travel", "Total earned", "Advance", "Salary paid", "Previous balance", "Balance", "Food (free)"].map(q).join(",")];
+  for (const r of monthData(ym)) lines.push([r.name, r.trade, r.t.present, fmtHazri(r.t.hazri), R(r.t.wageAmt), fmtHM(r.t.otMin), R(r.t.otAmt), R(r.t.mat), R(r.t.trv), R(r.earned + r.t.mat + r.t.trv), R(r.t.adv), R(r.t.pay), R(r.opening), R(r.closing), R(r.t.food)].map(q).join(","));
+  lines.push("", ["Work type", "Workers", "Days worked", "Wages + OT", "Material", "Travel", "Advance", "Salary paid", "Balance"].map(q).join(","));
+  for (const g of tradeSummary(monthData(ym))) lines.push([g.trade, g.workers, fmtHazri(g.hazri), R(g.earned), R(g.mat), R(g.trv), R(g.adv), R(g.pay), R(g.closing)].map(q).join(","));
   lines.push("", ["Date", "Worker", "Work type", "Days worked", "In", "Out", "OT (h:mm)", "Wages", "OT Rs", "Day total", "Note"].map(q).join(","));
   for (let i = 1; i <= daysInMonth(ym); i++) {
     const d = ym + "-" + pad(i), day = S.days[d]; if (!day) continue;
     for (const wid in day.att) { const r = day.att[wid], a = recAmounts(r), w = worker(wid); lines.push([d, w ? w.name : wid, tradeOf(w), r.h, r.in, r.out, fmtHM(r.ot), R(a.hz), R(a.ot), R(a.total), r.note || ""].map(q).join(",")); }
   }
-  lines.push("", ["Date", "Time", "Worker", "Type", "Amount", "Note"].map(q).join(","));
+  lines.push("", ["Date", "Time", "Worker", "Type", "Travel by", "Amount", "Note"].map(q).join(","));
   for (let i = 1; i <= daysInMonth(ym); i++) {
     const d = ym + "-" + pad(i), day = S.days[d]; if (!day) continue;
-    for (const x of day.tx) { const w = worker(x.w); lines.push([d, x.tm || "", w ? w.name : x.w, TX[x.t] ? TX[x.t].label : x.t, R(x.amt), x.note || ""].map(q).join(",")); }
+    for (const x of day.tx) { const w = worker(x.w); lines.push([d, x.tm || "", w ? w.name : x.w, TX[x.t] ? TX[x.t].label : x.t, txDesc(x), R(x.amt), x.note || ""].map(q).join(",")); }
   }
   save("account-" + ym + ".csv", "﻿" + lines.join("\r\n"));
 }
