@@ -253,8 +253,21 @@ const S = {
   cfg: { workers: [], firstYear: new Date().getFullYear() },
   days: {}, dirty: new Set(), years: {},
   tab: "hazri", date: today(), month: today().slice(0, 7), year: new Date().getFullYear(),
-  detail: null, editW: null, pendingRender: false, txEdit: null, importData: null,
+  detail: null, editW: null, pendingRender: false, txEdit: null, importData: null, trade: "",
 };
+/* Work type (trade) of each worker */
+const BASE_TRADES = ["Civil", "Carpenter", "Painter", "POP"];
+const tradeOf = w => (w && w.trade) || "Not set";
+const allTrades = () => { const s = new Set(BASE_TRADES); for (const w of S.cfg.workers) s.add(tradeOf(w)); return [...s]; };
+const usedTrades = () => [...new Set(S.cfg.workers.map(tradeOf))].sort();
+const inTrade = w => !S.trade || tradeOf(w) === S.trade;
+function tradeFilter() {
+  const used = usedTrades();
+  if (used.length < 2) return "";
+  const count = t => S.cfg.workers.filter(w => w.active !== false && (!t || tradeOf(w) === t)).length;
+  return `<div class="seg" role="group" aria-label="Filter by work type">
+    ${["", ...used].map(t => `<button data-act="trade" data-v="${esc(t)}" class="${S.trade === t ? "on" : ""}" style="padding:7px 12px">${esc(t || "All")} (${count(t)})</button>`).join("")}</div>`;
+}
 try { const t = localStorage.getItem("hk_tab"); if (t) S.tab = t; } catch (e) {}
 const worker = id => S.cfg.workers.find(w => w.id === id);
 const activeWorkers = () => S.cfg.workers.filter(w => w.active !== false);
@@ -411,10 +424,10 @@ function render() {
 /* ---- Daily attendance ---- */
 function vHazri() {
   const d = S.date, day = S.days[d] || { att: {}, tx: [] };
-  const ws = S.cfg.workers.filter(w => w.active !== false || day.att[w.id]);
+  const ws = S.cfg.workers.filter(w => (w.active !== false || day.att[w.id]) && inTrade(w));
   let present = 0, hz = 0, otm = 0, cost = 0, absent = 0;
-  for (const wid in day.att) { const r = day.att[wid], a = recAmounts(r); if (r.h > 0) present++; else absent++; hz += r.h; otm += r.ot || 0; cost += a.total; }
-  const adv = day.tx.filter(x => x.t === "adv").reduce((s, x) => s + x.amt, 0);
+  for (const w of ws) { const r = day.att[w.id]; if (!r) continue; const a = recAmounts(r); if (r.h > 0) present++; else absent++; hz += r.h; otm += r.ot || 0; cost += a.total; }
+  const adv = day.tx.filter(x => x.t === "adv" && inTrade(worker(x.w))).reduce((s, x) => s + x.amt, 0);
   const unmarked = ws.filter(w => !day.att[w.id]).length;
   let h = `<div class="spread"><h2>Daily Attendance</h2>
     <div class="row"><button class="btn sm" data-act="day" data-v="-1" aria-label="Previous day">◀</button>
@@ -430,13 +443,14 @@ function vHazri() {
       <div class="kpi"><span>Advance today</span><b>${rs(adv)}</b></div>
     </div>`;
   if (!S.cfg.workers.length) return h + noWorkers();
+  h += tradeFilter();
   h += `<div class="spread"><span class="muted small">${unmarked ? unmarked + " worker(s) not marked yet" : "Everyone is marked"}${absent ? " · " + absent + " absent" : ""}</span>
     ${unmarked && !S.readOnly ? `<button class="btn pri" data-act="allp">Mark everyone else Full Day (with shift time)</button>` : ""}</div><div class="wlist">`;
   for (const w of ws) {
     const r = day.att[w.id];
     const cls = !r ? "" : r.h === 0 ? "a" : r.h < 1 ? "h" : "p";
     h += `<div class="wrow ${cls}" data-w="${esc(w.id)}">
-      <div class="who"><b>${esc(w.name)}</b><span>${rs(w.wage)}/day · OT ${rs(w.ot)}/hr · ${esc(w.start)}–${esc(w.end)}</span></div>
+      <div class="who"><b>${esc(w.name)} <span class="chip">${esc(tradeOf(w))}</span></b><span>${rs(w.wage)}/day · OT ${rs(w.ot)}/hr · ${esc(w.start)}–${esc(w.end)}</span></div>
       <div class="seg" role="group" aria-label="Days worked">${HZ.map(([v, t, title]) => `<button title="${title}" data-act="h" data-v="${v}" class="${r && r.h === v ? "on" + (v === 0 ? " zero" : "") : ""}" ${S.readOnly ? "disabled" : ""}>${t}</button>`).join("")}</div>`;
     if (r && r.h > 0) {
       const a = recAmounts(r), late = lateMin(r, w);
@@ -512,13 +526,22 @@ function monthData(ym) {
   const rows = [...ids].map(id => {
     const w = worker(id), t = mon[id] || blankTot(), o = open[id] ? netOf(open[id]) : 0;
     const earned = t.wageAmt + t.otAmt;
-    return { id, name: w ? w.name : "(removed)", t, opening: o, earned, closing: o + earned + t.mat - t.adv - t.pay };
-  }).sort((a, b) => a.name.localeCompare(b.name));
+    return { id, name: w ? w.name : "(removed)", trade: tradeOf(w), t, opening: o, earned, closing: o + earned + t.mat - t.adv - t.pay };
+  }).sort((a, b) => a.trade.localeCompare(b.trade) || a.name.localeCompare(b.name));
   return rows;
+}
+function tradeSummary(rows) {
+  const by = {};
+  for (const r of rows) {
+    const g = by[r.trade] || (by[r.trade] = { trade: r.trade, workers: 0, hazri: 0, earned: 0, mat: 0, adv: 0, pay: 0, closing: 0 });
+    g.workers++; g.hazri += r.t.hazri; g.earned += r.earned; g.mat += r.t.mat; g.adv += r.t.adv; g.pay += r.t.pay; g.closing += r.closing;
+  }
+  return Object.values(by).sort((a, b) => a.trade.localeCompare(b.trade));
 }
 function vHisaab() {
   if (S.detail) return vDetail();
-  const rows = monthData(S.month);
+  const allRows = monthData(S.month);
+  const rows = allRows.filter(r => !S.trade || r.trade === S.trade);
   const T = rows.reduce((s, r) => { for (const k in r.t) s.t[k] += r.t[k]; s.opening += r.opening; s.earned += r.earned; s.closing += r.closing; return s; }, { t: blankTot(), opening: 0, earned: 0, closing: 0 });
   const bal = v => `<span class="${v > 0 ? "pos" : v < 0 ? "neg" : ""}">${rs(v)}</span>`;
   let h = `<div class="spread"><h2>Monthly Account</h2><div class="row">${monthPicker()}<button class="btn sm" data-act="csv">Download CSV</button></div></div>
@@ -529,11 +552,19 @@ function vHisaab() {
       <div class="kpi"><span>Advance</span><b>${rs(T.t.adv)}</b></div>
       <div class="kpi"><span>Still to pay</span><b>${rs(rows.filter(r => r.closing > 0).reduce((s, r) => s + r.closing, 0))}</b></div>
     </div>`;
-  if (!rows.length) return h + noWorkers();
-  h += `<div class="small muted">Balance = Previous balance + Wages + OT + Material − Advance − Salary Paid. <span class="pos">Green</span> = you owe the worker, <span class="neg">Red</span> = the worker owes you. Tap a name for the day-by-day account.</div>
-  <div class="tablewrap"><table><thead><tr><th>Worker</th><th>Days present</th><th>Days worked</th><th>Wages</th><th>OT time</th><th>OT ₹</th><th>Material</th><th>Total earned</th><th>Advance</th><th>Salary paid</th><th>Previous balance</th><th>Balance</th><th>Food (free)</th></tr></thead><tbody>`;
-  for (const r of rows) h += `<tr class="click" data-act="detail" data-id="${esc(r.id)}"><td><b>${esc(r.name)}</b></td><td>${r.t.present}</td><td>${fmtHazri(r.t.hazri)}</td><td>${rs(r.t.wageAmt)}</td><td>${fmtHM(r.t.otMin)}</td><td>${rs(r.t.otAmt)}</td><td>${rs(r.t.mat)}</td><td><b>${rs(r.earned + r.t.mat)}</b></td><td>${rs(r.t.adv)}</td><td>${rs(r.t.pay)}</td><td>${bal(r.opening)}</td><td>${bal(r.closing)}</td><td class="muted">${rs(r.t.food)}</td></tr>`;
-  h += `<tr class="tot"><td>Total</td><td>${T.t.present}</td><td>${fmtHazri(T.t.hazri)}</td><td>${rs(T.t.wageAmt)}</td><td>${fmtHM(T.t.otMin)}</td><td>${rs(T.t.otAmt)}</td><td>${rs(T.t.mat)}</td><td>${rs(T.earned + T.t.mat)}</td><td>${rs(T.t.adv)}</td><td>${rs(T.t.pay)}</td><td>${rs(T.opening)}</td><td>${rs(T.closing)}</td><td>${rs(T.t.food)}</td></tr></tbody></table></div>`;
+  if (!allRows.length) return h + noWorkers();
+  h += tradeFilter();
+  if (!rows.length) return h + `<div class="empty">No ${esc(S.trade)} workers this month.</div>`;
+  h += `<div class="small muted">Balance = Previous balance + Wages + OT + Material − Advance − Salary Paid. <span class="pos">Green</span> = you owe the worker, <span class="neg">Amber</span> = the worker owes you. Tap a name for the day-by-day account.</div>
+  <div class="tablewrap"><table><thead><tr><th>Worker</th><th class="l">Work type</th><th>Days present</th><th>Days worked</th><th>Wages</th><th>OT time</th><th>OT ₹</th><th>Material</th><th>Total earned</th><th>Advance</th><th>Salary paid</th><th>Previous balance</th><th>Balance</th><th>Food (free)</th></tr></thead><tbody>`;
+  for (const r of rows) h += `<tr class="click" data-act="detail" data-id="${esc(r.id)}"><td><b>${esc(r.name)}</b></td><td class="l"><span class="chip">${esc(r.trade)}</span></td><td>${r.t.present}</td><td>${fmtHazri(r.t.hazri)}</td><td>${rs(r.t.wageAmt)}</td><td>${fmtHM(r.t.otMin)}</td><td>${rs(r.t.otAmt)}</td><td>${rs(r.t.mat)}</td><td><b>${rs(r.earned + r.t.mat)}</b></td><td>${rs(r.t.adv)}</td><td>${rs(r.t.pay)}</td><td>${bal(r.opening)}</td><td>${bal(r.closing)}</td><td class="muted">${rs(r.t.food)}</td></tr>`;
+  h += `<tr class="tot"><td>Total${S.trade ? " " + esc(S.trade) : ""}</td><td></td><td>${T.t.present}</td><td>${fmtHazri(T.t.hazri)}</td><td>${rs(T.t.wageAmt)}</td><td>${fmtHM(T.t.otMin)}</td><td>${rs(T.t.otAmt)}</td><td>${rs(T.t.mat)}</td><td>${rs(T.earned + T.t.mat)}</td><td>${rs(T.t.adv)}</td><td>${rs(T.t.pay)}</td><td>${rs(T.opening)}</td><td>${rs(T.closing)}</td><td>${rs(T.t.food)}</td></tr></tbody></table></div>`;
+  const ts = tradeSummary(allRows);
+  if (ts.length > 1) {
+    h += `<h3>By work type</h3><div class="tablewrap"><table><thead><tr><th>Work type</th><th>Workers</th><th>Days worked</th><th>Wages + OT</th><th>Material</th><th>Advance</th><th>Salary paid</th><th>Balance</th></tr></thead><tbody>`;
+    for (const g of ts) h += `<tr class="click" data-act="trade" data-v="${esc(g.trade)}"><td><b>${esc(g.trade)}</b></td><td>${g.workers}</td><td>${fmtHazri(g.hazri)}</td><td>${rs(g.earned)}</td><td>${rs(g.mat)}</td><td>${rs(g.adv)}</td><td>${rs(g.pay)}</td><td>${bal(g.closing)}</td></tr>`;
+    h += `</tbody></table></div>`;
+  }
   return h;
 }
 function ledger(wid, ym) {
@@ -629,6 +660,8 @@ function vLabour() {
   if (!S.readOnly) h += `<div class="panel"><h3>${e ? "Edit: " + esc(e.name) : "Add a new worker"}</h3>
     <form class="formgrid" id="wForm">
       <label class="f">Name<input id="wName" required value="${e ? esc(e.name) : ""}"></label>
+      <label class="f">Work type<input id="wTrade" list="tradeList" required placeholder="Civil, Carpenter, Painter, POP" value="${e && e.trade ? esc(e.trade) : ""}"></label>
+      <datalist id="tradeList">${allTrades().filter(t => t !== "Not set").map(t => `<option value="${esc(t)}"></option>`).join("")}</datalist>
       <label class="f">Phone<input id="wPhone" inputmode="tel" value="${e ? esc(e.phone || "") : ""}"></label>
       <label class="f">Daily wage ₹ (for 1 full day)<input id="wWage" inputmode="decimal" required value="${e ? e.wage / 100 : ""}"></label>
       <label class="f">Overtime rate ₹ / hour<input id="wOt" inputmode="decimal" required value="${e ? e.ot / 100 : ""}"></label>
@@ -640,8 +673,10 @@ function vLabour() {
       ${e ? `<div class="small muted" style="grid-column:1/-1">If you change the rate: attendance on and after the chosen date is recalculated at the new rate. Earlier days keep the old rate.</div>` : ""}
     </form></div>`;
   if (!S.cfg.workers.length) return h + `<div class="empty">Add your first worker using the form above.</div>`;
-  h += `<div class="tablewrap"><table><thead><tr><th>Name</th><th class="l">Phone</th><th>Wage/day</th><th>OT/hour</th><th class="l">Shift</th><th class="l">Status</th><th></th></tr></thead><tbody>`;
-  for (const w of S.cfg.workers) h += `<tr><td><b>${esc(w.name)}</b></td><td class="l">${esc(w.phone || "")}</td><td>${rs(w.wage)}</td><td>${rs(w.ot)}</td><td class="l">${esc(w.start)}–${esc(w.end)}</td>
+  h += tradeFilter();
+  h += `<div class="tablewrap"><table><thead><tr><th>Name</th><th class="l">Work type</th><th class="l">Phone</th><th>Wage/day</th><th>OT/hour</th><th class="l">Shift</th><th class="l">Status</th><th></th></tr></thead><tbody>`;
+  const list = S.cfg.workers.filter(inTrade).slice().sort((a, b) => tradeOf(a).localeCompare(tradeOf(b)) || a.name.localeCompare(b.name));
+  for (const w of list) h += `<tr><td><b>${esc(w.name)}</b></td><td class="l"><span class="chip${w.trade ? "" : " bad"}">${esc(tradeOf(w))}</span></td><td class="l">${esc(w.phone || "")}</td><td>${rs(w.wage)}</td><td>${rs(w.ot)}</td><td class="l">${esc(w.start)}–${esc(w.end)}</td>
     <td class="l">${w.active === false ? '<span class="chip bad">Left</span>' : '<span class="chip good">Working</span>'}</td>
     <td>${S.readOnly ? "" : `<button class="btn sm" data-act="wedit" data-id="${esc(w.id)}">Edit</button>`}</td></tr>`;
   return h + `</tbody></table></div><div class="small muted">Workers are never deleted, so old accounts always stay correct. Setting "Left work" removes them from the daily list.</div>`;
@@ -685,6 +720,7 @@ $app.addEventListener("click", async e => {
   const act = b.dataset.act, row = b.closest(".wrow"), wid = row && row.dataset.w;
   switch (act) {
     case "go": S.tab = b.dataset.v; render(); break;
+    case "trade": S.trade = S.trade === b.dataset.v && b.tagName === "TR" ? "" : b.dataset.v; render(); break;
     case "day": S.date = b.dataset.v === "0" ? today() : addDays(S.date, Number(b.dataset.v)); ensureYear(Number(S.date.slice(0, 4))); render(); break;
     case "mon": S.month = addMonths(S.month, Number(b.dataset.v)); ensureYear(Number(S.month.slice(0, 4))); render(); break;
     case "yr": S.year += Number(b.dataset.v); ensureYear(S.year); render(); break;
@@ -698,7 +734,7 @@ $app.addEventListener("click", async e => {
     }
     case "allp": {
       const day = getDay(S.date);
-      for (const w of activeWorkers()) if (!day.att[w.id]) day.att[w.id] = { h: 1, in: w.start, out: w.end, ot: 0, otm: false, wage: w.wage, rate: w.ot, note: "" };
+      for (const w of activeWorkers().filter(inTrade)) if (!day.att[w.id]) day.att[w.id] = { h: 1, in: w.start, out: w.end, ot: 0, otm: false, wage: w.wage, rate: w.ot, note: "" };
       saveDay(S.date); render(); toast("Everyone marked Full Day. Now change anyone who was absent or late."); break;
     }
     case "txedit": {
@@ -770,7 +806,10 @@ $app.addEventListener("submit", e => {
     const name = document.getElementById("wName").value.trim().slice(0, 60);
     const wage = parseMoney(document.getElementById("wWage").value), ot = parseMoney(document.getElementById("wOt").value);
     const start = document.getElementById("wStart").value, end = document.getElementById("wEnd").value, phone = document.getElementById("wPhone").value.trim().slice(0, 20);
+    let trade = document.getElementById("wTrade").value.trim().replace(/\s+/g, " ").slice(0, 30);
+    const known = allTrades().find(t => t.toLowerCase() === trade.toLowerCase()); if (known) trade = known; // "civil" -> "Civil"
     if (!name) return toast("Enter a name");
+    if (!trade || trade === "Not set") return toast("Choose a work type (Civil, Carpenter, Painter, POP)");
     if (wage == null || Number.isNaN(wage) || wage <= 0) return toast("Enter a valid daily wage");
     if (ot == null || Number.isNaN(ot)) return toast("Enter the OT rate (0 is fine)");
     if (toMin(start) == null || toMin(end) == null) return toast("Choose valid shift times");
@@ -778,14 +817,14 @@ $app.addEventListener("submit", e => {
       const w = worker(S.editW), from = document.getElementById("wFrom").value;
       const rateChanged = w.wage !== wage || w.ot !== ot, shiftChanged = w.end !== end;
       if (rateChanged && !DATE_RE.test(from)) return toast("Choose the date the new rate applies from");
-      Object.assign(w, { name, phone, wage, ot, start, end, active: document.getElementById("wActive").value === "1" });
+      Object.assign(w, { name, trade, phone, wage, ot, start, end, active: document.getElementById("wActive").value === "1" });
       let n = 0;
       if (rateChanged) for (const d in S.days) if (d >= from && S.days[d].att[w.id]) { const r = S.days[d].att[w.id]; r.wage = wage; r.rate = ot; saveDay(d); n++; }
       if (shiftChanged) for (const d in S.days) if (d >= (DATE_RE.test(from) ? from : today()) && S.days[d].att[w.id]) { const r = S.days[d].att[w.id]; if (!r.otm && r.h > 0) { r.ot = r.h > 1 ? 0 : autoOT(r, w); saveDay(d); } }
       toast(rateChanged ? `Saved. ${n} day(s) updated to the new rate.` : "Saved");
       S.editW = null;
     } else {
-      S.cfg.workers.push({ id: uid("w"), name, phone, wage, ot, start, end, active: true, joined: today() });
+      S.cfg.workers.push({ id: uid("w"), name, trade, phone, wage, ot, start, end, active: true, joined: today() });
       toast(name + " added");
     }
     saveCfg(); render();
@@ -808,12 +847,14 @@ function exportJSON() {
 function exportCSV() {
   const ym = S.month, q = v => '"' + String(v).replace(/"/g, '""') + '"', R = p => (p / 100).toFixed(2);
   const lines = [["Account", monthName(ym)].map(q).join(","), "",
-    ["Worker", "Days present", "Days worked", "Wages", "OT time (h:mm)", "OT Rs", "Material", "Total earned", "Advance", "Salary paid", "Previous balance", "Balance", "Food (free)"].map(q).join(",")];
-  for (const r of monthData(ym)) lines.push([r.name, r.t.present, fmtHazri(r.t.hazri), R(r.t.wageAmt), fmtHM(r.t.otMin), R(r.t.otAmt), R(r.t.mat), R(r.earned + r.t.mat), R(r.t.adv), R(r.t.pay), R(r.opening), R(r.closing), R(r.t.food)].map(q).join(","));
-  lines.push("", ["Date", "Worker", "Days worked", "In", "Out", "OT (h:mm)", "Wages", "OT Rs", "Day total", "Note"].map(q).join(","));
+    ["Worker", "Work type", "Days present", "Days worked", "Wages", "OT time (h:mm)", "OT Rs", "Material", "Total earned", "Advance", "Salary paid", "Previous balance", "Balance", "Food (free)"].map(q).join(",")];
+  for (const r of monthData(ym)) lines.push([r.name, r.trade, r.t.present, fmtHazri(r.t.hazri), R(r.t.wageAmt), fmtHM(r.t.otMin), R(r.t.otAmt), R(r.t.mat), R(r.earned + r.t.mat), R(r.t.adv), R(r.t.pay), R(r.opening), R(r.closing), R(r.t.food)].map(q).join(","));
+  lines.push("", ["Work type", "Workers", "Days worked", "Wages + OT", "Material", "Advance", "Salary paid", "Balance"].map(q).join(","));
+  for (const g of tradeSummary(monthData(ym))) lines.push([g.trade, g.workers, fmtHazri(g.hazri), R(g.earned), R(g.mat), R(g.adv), R(g.pay), R(g.closing)].map(q).join(","));
+  lines.push("", ["Date", "Worker", "Work type", "Days worked", "In", "Out", "OT (h:mm)", "Wages", "OT Rs", "Day total", "Note"].map(q).join(","));
   for (let i = 1; i <= daysInMonth(ym); i++) {
     const d = ym + "-" + pad(i), day = S.days[d]; if (!day) continue;
-    for (const wid in day.att) { const r = day.att[wid], a = recAmounts(r), w = worker(wid); lines.push([d, w ? w.name : wid, r.h, r.in, r.out, fmtHM(r.ot), R(a.hz), R(a.ot), R(a.total), r.note || ""].map(q).join(",")); }
+    for (const wid in day.att) { const r = day.att[wid], a = recAmounts(r), w = worker(wid); lines.push([d, w ? w.name : wid, tradeOf(w), r.h, r.in, r.out, fmtHM(r.ot), R(a.hz), R(a.ot), R(a.total), r.note || ""].map(q).join(",")); }
   }
   lines.push("", ["Date", "Time", "Worker", "Type", "Amount", "Note"].map(q).join(","));
   for (let i = 1; i <= daysInMonth(ym); i++) {
