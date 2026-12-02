@@ -3,10 +3,10 @@
 // when it answers within 4 seconds, so an update is never missed; the saved copy is used
 // only when offline or very slow. Icons and pinned library files are kept once downloaded.
 // Data (Supabase) is never cached here.
-const CACHE = "attendance-book-v11";
+const CACHE = "attendance-book-v12";
 const SHELL = ["./", "./index.html", "./config.js", "./manifest.webmanifest",
-  "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/favicon-32.png"];
-const STATIC_HOSTS = ["cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"];
+  "./icons/icon-blue-192.png", "./icons/icon-blue-512.png", "./icons/apple-touch-icon-blue.png", "./icons/favicon-blue-32.png"];
+const STATIC_HOSTS = ["cdnjs.cloudflare.com", "cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE)

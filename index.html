@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b080b">
+<meta name="theme-color" content="#040a18">
 <title>Labour Attendance Book</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-blue-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-blue.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Attendance">
@@ -18,32 +18,32 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <style>
-/* Layout: frosted-glass panels over a fixed red / neon-green glow; sticky glass tab bar; one working column (max 1100px) */
+/* Layout: frosted-glass panels over a fixed electric-blue / lime glow; sticky glass tab bar; one working column (max 1100px) */
 :root{
-  /* brand: red (actions, highlights; --sky is the brand slot), neon green (present, money owed to worker), amber (absent, worker owes) */
-  --sky:#d61f3a; --sky2:#ff4d63; --neon:#13a053; --orange:#d97706;
-  --bg:#fdf0f2; --surface:rgba(255,255,255,.62); --sunk:rgba(214,31,58,.07); --line:rgba(140,30,50,.16);
-  --glass-edge:rgba(255,255,255,.9); --header:rgba(255,245,247,.82); --shadow:0 8px 28px rgba(140,30,50,.10);
-  --fg:#2a0d14; --muted:#6e4a52; --accent:var(--sky); --accent-fg:#ffffff;
-  --mark:var(--sky); --good:#0f8a3e; --good-bg:rgba(57,255,136,.24); --bad:#b45309; --bad-fg:#ffffff; --bad-bg:rgba(245,158,11,.18); --warn-bg:rgba(245,158,11,.20);
-  --glow1:rgba(255,59,78,.40); --glow2:rgba(57,255,136,.35); --glow3:rgba(255,120,140,.35);
+  /* brand: electric blue (actions, highlights; --sky is the brand slot), lime (present, money owed to worker), amber (absent, worker owes) */
+  --sky:#1d5fe0; --sky2:#3b82ff; --neon:#4d8f00; --orange:#d97706;
+  --bg:#eef3ff; --surface:rgba(255,255,255,.62); --sunk:rgba(29,95,224,.07); --line:rgba(30,60,140,.16);
+  --glass-edge:rgba(255,255,255,.9); --header:rgba(244,247,255,.82); --shadow:0 8px 28px rgba(30,60,140,.10);
+  --fg:#0b1430; --muted:#4a5878; --accent:var(--sky); --accent-fg:#ffffff;
+  --mark:var(--sky); --good:#3f7a00; --good-bg:rgba(182,255,46,.30); --bad:#b45309; --bad-fg:#ffffff; --bad-bg:rgba(245,158,11,.18); --warn-bg:rgba(245,158,11,.20);
+  --glow1:rgba(47,123,255,.40); --glow2:rgba(182,255,46,.35); --glow3:rgba(110,160,255,.35);
   --f-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
   --f-body:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --sky:#ff3b4e; --sky2:#ff6b7a; --neon:#39ff88; --orange:#ffb020;
-  --bg:#0b080b; --surface:rgba(40,18,24,.50); --sunk:rgba(255,59,78,.10); --line:rgba(255,170,180,.15);
-  --glass-edge:rgba(255,255,255,.10); --header:rgba(16,9,12,.78); --shadow:0 10px 32px rgba(0,0,0,.50);
-  --fg:#fff0f2; --muted:#c4a4aa; --accent:var(--sky); --accent-fg:#ffffff;
-  --mark:var(--neon); --good:#39ff88; --good-bg:rgba(57,255,136,.14); --bad:#ffb020; --bad-fg:#1d1200; --bad-bg:rgba(255,176,32,.16); --warn-bg:rgba(255,176,32,.18);
-  --glow1:rgba(255,59,78,.32); --glow2:rgba(57,255,136,.18); --glow3:rgba(150,20,40,.40); color-scheme:dark}}
+  --sky:#2f7bff; --sky2:#5b97ff; --neon:#b6ff2e; --orange:#ffb020;
+  --bg:#040a18; --surface:rgba(16,28,56,.50); --sunk:rgba(47,123,255,.10); --line:rgba(160,190,255,.15);
+  --glass-edge:rgba(255,255,255,.10); --header:rgba(6,12,28,.78); --shadow:0 10px 32px rgba(0,0,0,.50);
+  --fg:#eef3ff; --muted:#a3b0cc; --accent:var(--sky); --accent-fg:#ffffff;
+  --mark:var(--neon); --good:#b6ff2e; --good-bg:rgba(182,255,46,.14); --bad:#ffb020; --bad-fg:#1d1200; --bad-bg:rgba(255,176,32,.16); --warn-bg:rgba(255,176,32,.18);
+  --glow1:rgba(47,123,255,.38); --glow2:rgba(182,255,46,.20); --glow3:rgba(20,50,140,.45); color-scheme:dark}}
 :root[data-theme="dark"]{
-  --sky:#ff3b4e; --sky2:#ff6b7a; --neon:#39ff88; --orange:#ffb020;
-  --bg:#0b080b; --surface:rgba(40,18,24,.50); --sunk:rgba(255,59,78,.10); --line:rgba(255,170,180,.15);
-  --glass-edge:rgba(255,255,255,.10); --header:rgba(16,9,12,.78); --shadow:0 10px 32px rgba(0,0,0,.50);
-  --fg:#fff0f2; --muted:#c4a4aa; --accent:var(--sky); --accent-fg:#ffffff;
-  --mark:var(--neon); --good:#39ff88; --good-bg:rgba(57,255,136,.14); --bad:#ffb020; --bad-fg:#1d1200; --bad-bg:rgba(255,176,32,.16); --warn-bg:rgba(255,176,32,.18);
-  --glow1:rgba(255,59,78,.32); --glow2:rgba(57,255,136,.18); --glow3:rgba(150,20,40,.40); color-scheme:dark}
+  --sky:#2f7bff; --sky2:#5b97ff; --neon:#b6ff2e; --orange:#ffb020;
+  --bg:#040a18; --surface:rgba(16,28,56,.50); --sunk:rgba(47,123,255,.10); --line:rgba(160,190,255,.15);
+  --glass-edge:rgba(255,255,255,.10); --header:rgba(6,12,28,.78); --shadow:0 10px 32px rgba(0,0,0,.50);
+  --fg:#eef3ff; --muted:#a3b0cc; --accent:var(--sky); --accent-fg:#ffffff;
+  --mark:var(--neon); --good:#b6ff2e; --good-bg:rgba(182,255,46,.14); --bad:#ffb020; --bad-fg:#1d1200; --bad-bg:rgba(255,176,32,.16); --warn-bg:rgba(255,176,32,.18);
+  --glow1:rgba(47,123,255,.38); --glow2:rgba(182,255,46,.20); --glow3:rgba(20,50,140,.45); color-scheme:dark}
 :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.45}
@@ -145,28 +145,28 @@ body{margin:0}
 :root{
   --glass:linear-gradient(140deg,rgba(255,255,255,.55),rgba(255,255,255,.22));
   --glass-line:rgba(255,255,255,.75);
-  --glass-shadow:0 10px 34px rgba(150,20,40,.14);
-  --clay:#fff4f5; --clay-fg:var(--fg);
-  --clay-out:6px 8px 16px rgba(150,30,50,.18),-4px -4px 10px rgba(255,255,255,.9);
-  --clay-in:inset -3px -4px 7px rgba(150,30,50,.12),inset 3px 4px 7px rgba(255,255,255,.95);
-  --clay-red-in:inset -3px -5px 8px rgba(110,0,20,.35),inset 3px 4px 8px rgba(255,170,180,.65);
+  --glass-shadow:0 10px 34px rgba(30,60,140,.14);
+  --clay:#f3f6ff; --clay-fg:var(--fg);
+  --clay-out:6px 8px 16px rgba(30,60,140,.18),-4px -4px 10px rgba(255,255,255,.9);
+  --clay-in:inset -3px -4px 7px rgba(30,60,140,.12),inset 3px 4px 7px rgba(255,255,255,.95);
+  --clay-red-in:inset -3px -5px 8px rgba(0,20,90,.35),inset 3px 4px 8px rgba(170,200,255,.65);
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --glass:linear-gradient(140deg,rgba(255,255,255,.10),rgba(255,255,255,.025));
   --glass-line:rgba(255,255,255,.16);
   --glass-shadow:0 12px 36px rgba(0,0,0,.45);
-  --clay:#2a1a20; --clay-fg:#fff0f2;
+  --clay:#16213a; --clay-fg:#eef3ff;
   --clay-out:6px 8px 16px rgba(0,0,0,.55),-3px -3px 9px rgba(255,255,255,.05);
   --clay-in:inset -3px -4px 7px rgba(0,0,0,.45),inset 3px 4px 7px rgba(255,255,255,.08);
-  --clay-red-in:inset -3px -5px 8px rgba(90,0,15,.55),inset 3px 4px 8px rgba(255,150,165,.45);}}
+  --clay-red-in:inset -3px -5px 8px rgba(0,15,70,.55),inset 3px 4px 8px rgba(150,190,255,.45);}}
 :root[data-theme="dark"]{
   --glass:linear-gradient(140deg,rgba(255,255,255,.10),rgba(255,255,255,.025));
   --glass-line:rgba(255,255,255,.16);
   --glass-shadow:0 12px 36px rgba(0,0,0,.45);
-  --clay:#2a1a20; --clay-fg:#fff0f2;
+  --clay:#16213a; --clay-fg:#eef3ff;
   --clay-out:6px 8px 16px rgba(0,0,0,.55),-3px -3px 9px rgba(255,255,255,.05);
   --clay-in:inset -3px -4px 7px rgba(0,0,0,.45),inset 3px 4px 7px rgba(255,255,255,.08);
-  --clay-red-in:inset -3px -5px 8px rgba(90,0,15,.55),inset 3px 4px 8px rgba(255,150,165,.45)}
+  --clay-red-in:inset -3px -5px 8px rgba(0,15,70,.55),inset 3px 4px 8px rgba(150,190,255,.45)}
 /* livelier glow behind the glass, with two soft floating blobs */
 body::after{background:
   radial-gradient(30vmax 30vmax at 12% 10%,var(--glow1),transparent 70%),
@@ -213,6 +213,7 @@ nav.tabs button[aria-current="true"]{background:var(--clay);color:var(--fg);box-
     <button data-tab="lenden">Payments</button>
     <button data-tab="hisaab">Monthly Account</button>
     <button data-tab="saal">Yearly</button>
+    <button data-tab="rep">Reports</button>
     <button data-tab="labour">Workers</button>
     <button data-tab="backup">Backup</button>
   </nav>
@@ -579,7 +580,7 @@ function render() {
   if (!S.ready) { $app.innerHTML = '<div class="empty">Loading data…</div>'; return; }
   const ro = (S.demo ? '<div class="notice"><b>Demo mode.</b> These are made-up workers. Try anything: changes stay on this screen only and disappear when you close the app.</div>' : "")
     + (S.readOnly ? '<div class="notice">You can only view this. Only the admin can make changes.</div>' : "");
-  const v = { hazri: vHazri, lenden: vLenden, hisaab: vHisaab, saal: vSaal, labour: vLabour, backup: vBackup }[S.tab] || vHazri;
+  const v = { hazri: vHazri, lenden: vLenden, hisaab: vHisaab, saal: vSaal, rep: vReport, labour: vLabour, backup: vBackup }[S.tab] || vHazri;
   $app.innerHTML = ro + v();
 }
 
@@ -856,8 +857,9 @@ function vBackup() {
   return `<h2>Backup</h2>
   <div class="panel"><h3>Download all data</h3>
     <div class="muted small">All data (${S.cfg.workers.length} workers, ${n} days of records) in one JSON file. Keep one backup a month on your phone or computer.</div>
-    <div class="row"><button class="btn pri" data-act="backup">Download backup (.json)</button><button class="btn" data-act="csv">This month as CSV (Excel)</button></div></div>
-  ${S.readOnly ? "" : `<div class="panel"><h3>Restore from backup</h3>
+    <div class="row"><button class="btn pri" data-act="backup">Download backup (.json)</button><button class="btn" data-act="xl-all">All data as Excel (.xlsx)</button><button class="btn" data-act="csv">This month as CSV</button></div></div>
+  ${S.readOnly ? "" : importPanel()}
+  ${S.readOnly ? "" : `<div class="panel"><h3>Restore from backup (.json)</h3>
     <div class="muted small">Choose a backup file. Dates in the file are replaced with the backup's data. Other dates stay as they are.</div>
     <input type="file" id="impFile" accept=".json,application/json">
     ${S.importData ? `<div class="notice">The file has ${S.importData.config.workers.length} workers and ${S.importData.days.length} days of records. <div class="row" style="margin-top:8px"><button class="btn pri" data-act="impgo">Yes, restore</button><button class="btn" data-act="impcancel">Cancel</button></div></div>` : ""}
@@ -1094,15 +1096,454 @@ function doImport() {
   S.importData = null; render(); toast("Restoring " + o.days.length + " days of data…");
 }
 
+/* ============ Reports, Excel / PDF / CSV export and Excel / CSV import ============ */
+const LIBS = {
+  xlsx: "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js",
+  jspdf: "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
+  autotable: "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js",
+};
+const libLoads = {};
+function loadLib(name) { // libraries load only when you first export or import, so the app stays fast
+  return libLoads[name] || (libLoads[name] = new Promise((res, rej) => {
+    const s = document.createElement("script"); s.src = LIBS[name];
+    s.onload = res; s.onerror = () => { delete libLoads[name]; rej(new Error("Could not download the " + name + " tool. Check internet.")); };
+    document.head.appendChild(s);
+  }));
+}
+const dmy = ds => ds.slice(8, 10) + "-" + ds.slice(5, 7) + "-" + ds.slice(0, 4);
+const longDate = ds => { const [y, m, d] = ds.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }); };
+const rupees = p => Math.round(p) / 100; // number for Excel cells
+const rsPdf = p => (p < 0 ? "-Rs " : "Rs ") + (Math.abs(Math.round(p)) / 100).toLocaleString("en-IN", { minimumFractionDigits: Math.abs(Math.round(p)) % 100 ? 2 : 0, maximumFractionDigits: 2 });
+const TYPE_LABEL = t => TX[t] ? TX[t].label : t;
+
+/* ---- report state and period presets ---- */
+function presetRange(p) {
+  const t = today(), [y, m] = t.split("-").map(Number);
+  if (p === "today") return [t, t];
+  if (p === "week") { const dow = (new Date(y, m - 1, Number(t.slice(8))).getDay() + 6) % 7; return [addDays(t, -dow), t]; }
+  if (p === "lastmonth") { const lm = addMonths(t.slice(0, 7), -1); return [lm + "-01", lm + "-" + pad(daysInMonth(lm))]; }
+  if (p === "year") return [y + "-01-01", t];
+  const ym = t.slice(0, 7); return [ym + "-01", t]; // this month
+}
+if (!S.rep) { const [f, t] = presetRange("month"); S.rep = { preset: "month", from: f, to: t, worker: "", trade: "" }; }
+
+function reportData(from, to, wsel, tsel) {
+  const inFilter = id => { const w = worker(id); if (wsel && id !== wsel) return false; if (tsel && tradeOf(w) !== tsel) return false; return true; };
+  const inRange = d => d >= from && d <= to;
+  const mon = totals(inRange), open = totals(d => d < from);
+  const ids = new Set();
+  for (const id in mon) if (inFilter(id)) ids.add(id);
+  for (const id in open) if (inFilter(id) && netOf(open[id]) !== 0) ids.add(id);
+  for (const w of S.cfg.workers) if (w.active !== false && inFilter(w.id)) ids.add(w.id);
+  const summary = [...ids].map(id => {
+    const w = worker(id), t = mon[id] || blankTot(), o = open[id] ? netOf(open[id]) : 0;
+    return { id, name: w ? w.name : "(removed)", trade: tradeOf(w), t, opening: o, net: netOf(t), closing: o + netOf(t) };
+  }).sort((a, b) => a.trade.localeCompare(b.trade) || a.name.localeCompare(b.name));
+  const att = [], txs = [];
+  for (const d of Object.keys(S.days).filter(inRange).sort()) {
+    const day = S.days[d];
+    for (const wid in day.att) if (inFilter(wid)) { const r = day.att[wid], a = recAmounts(r), w = worker(wid); att.push({ d, wid, name: w ? w.name : wid, trade: tradeOf(w), r, a }); }
+    for (const x of day.tx) if (inFilter(x.w)) { const w = worker(x.w); txs.push(Object.assign({ d, name: w ? w.name : x.w, trade: tradeOf(w) }, x)); }
+  }
+  att.sort((a, b) => a.d.localeCompare(b.d) || a.name.localeCompare(b.name));
+  txs.sort((a, b) => a.d.localeCompare(b.d) || (a.tm || "").localeCompare(b.tm || "") || a.name.localeCompare(b.name));
+  const T = summary.reduce((s, r) => { for (const k in r.t) s.t[k] += r.t[k]; s.opening += r.opening; s.net += r.net; s.closing += r.closing; return s; }, { t: blankTot(), opening: 0, net: 0, closing: 0 });
+  return { from, to, summary, att, txs, T };
+}
+function repFilterText() {
+  const R = S.rep, w = R.worker ? worker(R.worker) : null;
+  return [longDate(R.from) + " to " + longDate(R.to), w ? "Worker: " + w.name : "All workers", R.trade ? "Work type: " + R.trade : "All work types"].join("  ·  ");
+}
+
+function vReport() {
+  const R = S.rep;
+  const presets = [["today", "Today"], ["week", "This week"], ["month", "This month"], ["lastmonth", "Last month"], ["year", "This year"], ["custom", "Custom dates"]];
+  const D = reportData(R.from, R.to, R.worker, R.trade);
+  const bal = v => `<span class="${v > 0 ? "pos" : v < 0 ? "neg" : ""}">${rs(v)}</span>`;
+  let h = `<div class="spread"><h2>Reports</h2></div>
+  <div class="panel">
+    <div class="seg" role="group" aria-label="Period">${presets.map(([k, l]) => `<button data-act="rp-preset" data-v="${k}" class="${R.preset === k ? "on" : ""}" style="padding:7px 12px">${l}</button>`).join("")}</div>
+    <div class="formgrid">
+      <label class="f">From<input type="date" id="rpFrom" value="${R.from}"></label>
+      <label class="f">To<input type="date" id="rpTo" value="${R.to}"></label>
+      <label class="f">Worker<select id="rpWorker"><option value="">All workers</option>${S.cfg.workers.slice().sort((a, b) => a.name.localeCompare(b.name)).map(w => `<option value="${esc(w.id)}" ${R.worker === w.id ? "selected" : ""}>${esc(w.name)}${w.active === false ? " (left)" : ""}</option>`).join("")}</select></label>
+      <label class="f">Work type<select id="rpTrade"><option value="">All work types</option>${usedTrades().map(t => `<option ${R.trade === t ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
+    </div>
+    <div class="row"><button class="btn pri" data-act="rp-pdf">Download PDF</button><button class="btn" data-act="rp-xlsx">Download Excel</button><button class="btn" data-act="rp-csv">Download CSV</button><button class="btn" data-act="rp-print">Print</button></div>
+    <div class="small muted">${esc(repFilterText())}</div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><span>Days worked</span><b>${fmtHazri(D.T.t.hazri)}</b></div>
+    <div class="kpi"><span>Wages + OT</span><b>${rs(D.T.t.wageAmt + D.T.t.otAmt)}</b></div>
+    <div class="kpi"><span>Material + Travel</span><b>${rs(D.T.t.mat + D.T.t.trv)}</b></div>
+    <div class="kpi"><span>Advance + Paid</span><b>${rs(D.T.t.adv + D.T.t.pay)}</b></div>
+    <div class="kpi"><span>Balance at end</span><b>${rs(D.T.closing)}</b></div>
+  </div>`;
+  if (!D.summary.length) return h + `<div class="empty">No workers match these filters.</div>`;
+  h += `<h3>Summary</h3><div class="tablewrap"><table><thead><tr><th>Worker</th><th class="l">Work type</th><th>Days present</th><th>Days worked</th><th>Wages</th><th>OT time</th><th>OT ₹</th><th>Material</th><th>Travel</th><th>Advance</th><th>Salary paid</th><th>Food (free)</th><th>Balance before</th><th>This period</th><th>Balance at end</th></tr></thead><tbody>`;
+  for (const r of D.summary) h += `<tr><td><b>${esc(r.name)}</b></td><td class="l"><span class="chip">${esc(r.trade)}</span></td><td>${r.t.present}</td><td>${fmtHazri(r.t.hazri)}</td><td>${rs(r.t.wageAmt)}</td><td>${fmtHM(r.t.otMin)}</td><td>${rs(r.t.otAmt)}</td><td>${rs(r.t.mat)}</td><td>${rs(r.t.trv)}</td><td>${rs(r.t.adv)}</td><td>${rs(r.t.pay)}</td><td class="muted">${rs(r.t.food)}</td><td>${bal(r.opening)}</td><td>${bal(r.net)}</td><td>${bal(r.closing)}</td></tr>`;
+  const T = D.T;
+  h += `<tr class="tot"><td>Total</td><td></td><td>${T.t.present}</td><td>${fmtHazri(T.t.hazri)}</td><td>${rs(T.t.wageAmt)}</td><td>${fmtHM(T.t.otMin)}</td><td>${rs(T.t.otAmt)}</td><td>${rs(T.t.mat)}</td><td>${rs(T.t.trv)}</td><td>${rs(T.t.adv)}</td><td>${rs(T.t.pay)}</td><td>${rs(T.t.food)}</td><td>${rs(T.opening)}</td><td>${rs(T.net)}</td><td>${rs(T.closing)}</td></tr></tbody></table></div>`;
+  const SHOW = 200;
+  h += `<h3>Attendance (${D.att.length} entries)</h3>`;
+  if (D.att.length) {
+    h += `<div class="tablewrap"><table><thead><tr><th>Date</th><th class="l">Worker</th><th>Days</th><th class="l">In – Out</th><th>OT</th><th>Wages</th><th>OT ₹</th><th>Day total</th><th class="l">Note</th></tr></thead><tbody>`;
+    for (const x of D.att.slice(0, SHOW)) h += `<tr><td>${esc(shortDay(x.d))}</td><td class="l">${esc(x.name)}</td><td>${x.r.h === 0 ? '<span class="chip bad">A</span>' : fmtHazri(x.r.h)}</td><td class="l">${x.r.h > 0 ? esc((x.r.in || "?") + " – " + (x.r.out || "?")) : ""}</td><td>${x.r.ot ? fmtHM(x.r.ot) : ""}</td><td>${rs(x.a.hz)}</td><td>${rs(x.a.ot)}</td><td><b>${rs(x.a.total)}</b></td><td class="l muted">${esc(x.r.note || "")}</td></tr>`;
+    h += `</tbody></table></div>${D.att.length > SHOW ? `<div class="small muted">Showing the first ${SHOW}. The PDF and Excel files contain all ${D.att.length}.</div>` : ""}`;
+  } else h += `<div class="muted small">No attendance in this period.</div>`;
+  h += `<h3>Payments (${D.txs.length} entries)</h3>`;
+  if (D.txs.length) {
+    h += `<div class="tablewrap"><table><thead><tr><th>Date</th><th class="l">Worker</th><th class="l">Type</th><th>Amount</th><th class="l">Details</th></tr></thead><tbody>`;
+    for (const x of D.txs.slice(0, SHOW)) h += `<tr><td>${esc(shortDay(x.d))}</td><td class="l">${esc(x.name)}</td><td class="l"><span class="t-${x.t}">${esc(TYPE_LABEL(x.t))}</span></td><td>${rs(x.amt)}</td><td class="l muted">${esc([txDesc(x), x.note].filter(Boolean).join(", "))}</td></tr>`;
+    h += `</tbody></table></div>${D.txs.length > SHOW ? `<div class="small muted">Showing the first ${SHOW}. The PDF and Excel files contain all ${D.txs.length}.</div>` : ""}`;
+  } else h += `<div class="muted small">No payments in this period.</div>`;
+  return h;
+}
+
+/* ---- shared sheet layout (export and import use the same columns) ---- */
+const COLS = {
+  workers: ["Name", "Work type", "Phone", "Daily wage", "OT rate per hour", "Shift start", "Shift end", "Status"],
+  attendance: ["Date", "Worker", "Work type", "Days worked", "In", "Out", "OT (h:mm)", "Daily wage", "OT rate per hour", "Wages", "OT amount", "Day total", "Note"],
+  payments: ["Date", "Time", "Worker", "Work type", "Type", "Amount", "Travel by", "Trip", "Note", "Entry ID"],
+};
+const workerRow = w => [w.name, tradeOf(w) === "Not set" ? "" : tradeOf(w), w.phone || "", rupees(w.wage), rupees(w.ot), w.start, w.end, w.active === false ? "Left work" : "Working"];
+const attRow = x => [dmy(x.d), x.name, x.trade, x.r.h, x.r.h > 0 ? x.r.in || "" : "", x.r.h > 0 ? x.r.out || "" : "", x.r.ot ? fmtHM(x.r.ot) : "", rupees(x.r.wage), rupees(x.r.rate), rupees(x.a.hz), rupees(x.a.ot), rupees(x.a.total), x.r.note || ""];
+const txRow = x => [dmy(x.d), x.tm || "", x.name, x.trade, TYPE_LABEL(x.t), rupees(x.amt), x.t === "trv" ? x.mode || "" : "", x.t === "trv" ? (x.trip === "one" ? "One way" : "Going + return") : "", x.note || "", x.id];
+const summaryHead = ["Worker", "Work type", "Days present", "Days worked", "Wages", "OT time (h:mm)", "OT amount", "Material", "Travel", "Advance", "Salary paid", "Food (free, not counted)", "Balance before", "This period", "Balance at end"];
+const summaryRow = r => [r.name, r.trade, r.t.present, r.t.hazri, rupees(r.t.wageAmt), fmtHM(r.t.otMin), rupees(r.t.otAmt), rupees(r.t.mat), rupees(r.t.trv), rupees(r.t.adv), rupees(r.t.pay), rupees(r.t.food), rupees(r.opening), rupees(r.net), rupees(r.closing)];
+
+function sheetOf(XLSX, head, rows, widths) {
+  const ws = XLSX.utils.aoa_to_sheet([head, ...rows]);
+  ws["!cols"] = (widths || head.map(h => Math.max(10, h.length + 2))).map(w => ({ wch: w }));
+  return ws;
+}
+async function exportXlsx(D, filename, title) {
+  try {
+    toast("Preparing Excel…"); await loadLib("xlsx"); const X = window.XLSX;
+    const wb = X.utils.book_new();
+    const sumRows = D.summary.map(summaryRow);
+    const T = D.T; sumRows.push(["TOTAL", "", T.t.present, T.t.hazri, rupees(T.t.wageAmt), fmtHM(T.t.otMin), rupees(T.t.otAmt), rupees(T.t.mat), rupees(T.t.trv), rupees(T.t.adv), rupees(T.t.pay), rupees(T.t.food), rupees(T.opening), rupees(T.net), rupees(T.closing)]);
+    const sum = X.utils.aoa_to_sheet([[title], [repLine(D)], [], summaryHead, ...sumRows]);
+    sum["!cols"] = [22, 12, 10, 10, 11, 12, 11, 10, 10, 10, 11, 12, 13, 12, 13].map(w => ({ wch: w }));
+    X.utils.book_append_sheet(wb, sum, "Summary");
+    X.utils.book_append_sheet(wb, sheetOf(X, COLS.attendance, D.att.map(attRow), [12, 22, 12, 11, 8, 8, 10, 10, 14, 10, 10, 10, 24]), "Attendance");
+    X.utils.book_append_sheet(wb, sheetOf(X, COLS.payments, D.txs.map(txRow), [12, 7, 22, 12, 14, 10, 16, 14, 24, 16]), "Payments");
+    const ws = [...new Set([...D.summary.map(r => r.id), ...D.att.map(x => x.wid), ...D.txs.map(x => x.w)])].map(worker).filter(Boolean);
+    X.utils.book_append_sheet(wb, sheetOf(X, COLS.workers, ws.map(workerRow), [22, 12, 13, 11, 15, 10, 10, 11]), "Workers");
+    const out = X.write(wb, { bookType: "xlsx", type: "array" });
+    saveBlob(filename, new Blob([out], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+  } catch (e) { toast(e.message || "Excel download failed"); }
+}
+function repLine(D) { return "Period: " + longDate(D.from) + " to " + longDate(D.to) + "   |   Made on " + new Date().toLocaleString("en-IN"); }
+function saveBlob(filename, blob) {
+  const url = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000); toast("Downloaded " + filename);
+}
+function exportReportCsv(D, filename) {
+  const q = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"', line = a => a.map(q).join(",");
+  const L = [line(["Labour Attendance Book - Report"]), line([repLine(D)]), line([repFilterText()]), "", line(summaryHead), ...D.summary.map(r => line(summaryRow(r))),
+    "", line(COLS.attendance), ...D.att.map(x => line(attRow(x))), "", line(COLS.payments), ...D.txs.map(x => line(txRow(x)))];
+  saveBlob(filename, new Blob(["﻿" + L.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+}
+async function exportPdf(D, filename) {
+  try {
+    toast("Preparing PDF…"); await loadLib("jspdf"); await loadLib("autotable");
+    const { jsPDF } = window.jspdf; const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
+    const blue = [29, 95, 224], lime = [77, 143, 0];
+    doc.setFont("helvetica", "bold"); doc.setFontSize(16); doc.text("Labour Attendance Book - Report", 40, 40);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.setTextColor(80);
+    doc.text(repFilterText().replace(/·/g, "|"), 40, 58); doc.text("Made on " + new Date().toLocaleString("en-IN"), 40, 72); doc.setTextColor(0);
+    const T = D.T;
+    const kpi = [["Days worked", fmtHazri(T.t.hazri)], ["Wages + OT", rsPdf(T.t.wageAmt + T.t.otAmt)], ["Material + Travel", rsPdf(T.t.mat + T.t.trv)], ["Advance + Paid", rsPdf(T.t.adv + T.t.pay)], ["Balance at end", rsPdf(T.closing)]];
+    doc.autoTable({ startY: 84, head: [kpi.map(k => k[0])], body: [kpi.map(k => k[1])], theme: "grid", styles: { fontSize: 10, halign: "center" }, headStyles: { fillColor: blue } });
+    const sumHead = ["Worker", "Work type", "Present", "Days", "Wages", "OT time", "OT", "Material", "Travel", "Advance", "Paid", "Food (free)", "Before", "This period", "At end"];
+    const sumBody = D.summary.map(r => [r.name, r.trade, r.t.present, fmtHazri(r.t.hazri), rsPdf(r.t.wageAmt), fmtHM(r.t.otMin), rsPdf(r.t.otAmt), rsPdf(r.t.mat), rsPdf(r.t.trv), rsPdf(r.t.adv), rsPdf(r.t.pay), rsPdf(r.t.food), rsPdf(r.opening), rsPdf(r.net), rsPdf(r.closing)]);
+    sumBody.push(["TOTAL", "", T.t.present, fmtHazri(T.t.hazri), rsPdf(T.t.wageAmt), fmtHM(T.t.otMin), rsPdf(T.t.otAmt), rsPdf(T.t.mat), rsPdf(T.t.trv), rsPdf(T.t.adv), rsPdf(T.t.pay), rsPdf(T.t.food), rsPdf(T.opening), rsPdf(T.net), rsPdf(T.closing)]);
+    const head = (t) => { doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text(t, 40, doc.lastAutoTable.finalY + 24); doc.setFont("helvetica", "normal"); };
+    head("Summary");
+    doc.autoTable({ startY: doc.lastAutoTable.finalY + 30, head: [sumHead], body: sumBody, theme: "striped", styles: { fontSize: 8, cellPadding: 3 }, headStyles: { fillColor: blue },
+      columnStyles: { 0: { cellWidth: 90 } }, didParseCell: c => { if (c.section === "body" && c.row.index === sumBody.length - 1) c.cell.styles.fontStyle = "bold"; if (c.section === "body" && c.column.index === 14) c.cell.styles.textColor = lime; } });
+    if (D.att.length) {
+      head("Attendance (" + D.att.length + ")");
+      doc.autoTable({ startY: doc.lastAutoTable.finalY + 30, head: [["Date", "Worker", "Work type", "Days", "In", "Out", "OT", "Wages", "OT amount", "Day total", "Note"]],
+        body: D.att.map(x => [dmy(x.d), x.name, x.trade, x.r.h === 0 ? "Absent" : fmtHazri(x.r.h), x.r.h > 0 ? x.r.in || "" : "", x.r.h > 0 ? x.r.out || "" : "", x.r.ot ? fmtHM(x.r.ot) : "", rsPdf(x.a.hz), rsPdf(x.a.ot), rsPdf(x.a.total), x.r.note || ""]),
+        theme: "striped", styles: { fontSize: 8, cellPadding: 3 }, headStyles: { fillColor: blue } });
+    }
+    if (D.txs.length) {
+      head("Payments (" + D.txs.length + ")");
+      doc.autoTable({ startY: doc.lastAutoTable.finalY + 30, head: [["Date", "Time", "Worker", "Work type", "Type", "Amount", "Details"]],
+        body: D.txs.map(x => [dmy(x.d), x.tm || "", x.name, x.trade, TYPE_LABEL(x.t), rsPdf(x.amt), [txDesc(x), x.note].filter(Boolean).join(", ")]),
+        theme: "striped", styles: { fontSize: 8, cellPadding: 3 }, headStyles: { fillColor: blue } });
+    }
+    const n = doc.getNumberOfPages();
+    for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFontSize(8); doc.setTextColor(120); doc.text("Page " + i + " of " + n + "   |   Food is recorded only and not counted in balances.", 40, doc.internal.pageSize.getHeight() - 18); }
+    saveBlob(filename, doc.output("blob"));
+  } catch (e) { toast(e.message || "PDF download failed"); }
+}
+function printReport(D) {
+  const cell = v => `<td>${esc(v)}</td>`;
+  const table = (head, rows) => `<table><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(cell).join("")}</tr>`).join("")}</tbody></table>`;
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Report ${esc(D.from)} to ${esc(D.to)}</title><style>
+    body{font-family:Inter,Arial,sans-serif;font-size:11px;margin:24px;color:#111} h1{font-size:18px;margin:0} h2{font-size:13px;margin:18px 0 6px}
+    p{margin:4px 0;color:#444} table{border-collapse:collapse;width:100%} th,td{border:1px solid #ccd;padding:4px 6px;text-align:left} th{background:#1d5fe0;color:#fff}
+    @page{size:A4 landscape;margin:12mm}</style></head><body>
+    <h1>Labour Attendance Book - Report</h1><p>${esc(repFilterText())}</p><p>Made on ${esc(new Date().toLocaleString("en-IN"))}</p>
+    <h2>Summary</h2>${table(summaryHead, D.summary.map(r => summaryRow(r).map((v, i) => i >= 4 && i !== 5 ? rs(Math.round(v * 100)) : v)))}
+    <h2>Attendance (${D.att.length})</h2>${table(COLS.attendance.slice(0, 13), D.att.map(x => attRow(x).map((v, i) => i >= 7 && i <= 11 ? rs(Math.round(v * 100)) : v)))}
+    <h2>Payments (${D.txs.length})</h2>${table(COLS.payments.slice(0, 9), D.txs.map(x => txRow(x).slice(0, 9).map((v, i) => i === 5 ? rs(Math.round(v * 100)) : v)))}
+    <script>window.onload=()=>{window.print()}<\/script></body></html>`;
+  const w = window.open("", "_blank");
+  if (!w) { toast("Allow pop-ups to print, or use Download PDF"); return; }
+  w.document.open(); w.document.write(html); w.document.close();
+}
+
+/* ---- Excel / CSV import ---- */
+const normH = h => String(h == null ? "" : h).toLowerCase().replace(/[^a-z0-9]/g, "");
+const ALIAS = {
+  date: ["date", "din", "tarikh"], worker: ["worker", "name", "labour", "workername"], trade: ["worktype", "trade", "work", "kaam"],
+  days: ["daysworked", "days", "hazri", "attendance"], in: ["in", "intime", "aaya"], out: ["out", "outtime", "gaya"], ot: ["othmm", "ot", "overtime", "othours"],
+  wage: ["dailywage", "wage", "salary", "mazdoori"], rate: ["otrateperhour", "otrate", "otperhour"], note: ["note", "notes", "remark", "remarks"],
+  time: ["time"], type: ["type", "paymenttype"], amount: ["amount", "rakam", "amountrs"], mode: ["travelby", "mode"], trip: ["trip"], id: ["entryid", "id"],
+  phone: ["phone", "mobile"], start: ["shiftstart", "start"], end: ["shiftend", "end"], status: ["status"],
+};
+function mapHeaders(row) {
+  const m = {}; row.forEach((h, i) => { const n = normH(h); for (const k in ALIAS) if (ALIAS[k].includes(n) && m[k] == null) m[k] = i; }); return m;
+}
+function excelSerialToYmd(n) { const ms = Math.round((n - 25569) * 86400000); const d = new Date(ms); return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()); }
+function parseDateAny(v) {
+  if (v == null || v === "") return null;
+  if (v instanceof Date && !isNaN(v)) return ymd(v);
+  if (typeof v === "number" && v > 20000 && v < 80000) return excelSerialToYmd(v);
+  const s = String(v).trim(); let y, m, d, k;
+  if ((k = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/))) [y, m, d] = [k[1], k[2], k[3]];
+  else if ((k = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/))) [d, m, y] = [k[1], k[2], k[3]]; // Indian order: day-month-year
+  else return null;
+  const out = y + "-" + pad(Number(m)) + "-" + pad(Number(d)); const dt = new Date(Number(y), Number(m) - 1, Number(d));
+  return ymd(dt) === out && Number(y) >= 2000 && Number(y) <= 2100 ? out : null;
+}
+function parseTimeAny(v) {
+  if (v == null || v === "") return "";
+  if (v instanceof Date && !isNaN(v)) return pad(v.getHours()) + ":" + pad(v.getMinutes());
+  if (typeof v === "number" && v >= 0 && v < 1) { const mins = Math.round(v * 1440); return pad(Math.floor(mins / 60) % 24) + ":" + pad(mins % 60); }
+  const s = String(v).trim().toUpperCase(); const k = s.match(/^(\d{1,2})(?:[:.](\d{2}))?\s*(AM|PM)?$/);
+  if (!k) return null; let h = Number(k[1]), mi = Number(k[2] || 0);
+  if (k[3]) { if (h < 1 || h > 12) return null; if (k[3] === "PM" && h !== 12) h += 12; if (k[3] === "AM" && h === 12) h = 0; }
+  if (h > 23 || mi > 59) return null; return pad(h) + ":" + pad(mi);
+}
+function parseDaysAny(v) {
+  if (v == null || v === "") return null;
+  if (typeof v === "number") return HZ.some(z => z[0] === v) ? v : null;
+  const s = String(v).trim().toLowerCase().replace("½", ".5").replace(/\s+/g, "");
+  if (["a", "absent", "ab"].includes(s)) return 0;
+  const n = Number(s.startsWith(".") ? "0" + s : s); return HZ.some(z => z[0] === n) ? n : null;
+}
+function parseMoneyAny(v) {
+  if (v == null || v === "") return null;
+  if (typeof v === "number") return isFinite(v) && v >= 0 ? Math.round(v * 100) : NaN;
+  return parseMoney(String(v).replace(/rs\.?|inr|₹/gi, "").trim());
+}
+function parseTypeAny(v) {
+  const s = normH(v);
+  if (["advance", "adv", "udhaar"].includes(s)) return "adv";
+  if (["salarypaid", "payment", "paid", "salary", "pay"].includes(s)) return "pay";
+  if (["materialcost", "material", "saman", "samaan"].includes(s)) return "mat";
+  if (["travel", "fare", "kiraya", "travelfare"].includes(s)) return "trv";
+  if (["foodtea", "food", "tea", "khana", "chai"].includes(s)) return "food";
+  return null;
+}
+const nameKey = s => String(s == null ? "" : s).replace(/\s*\(left\)\s*$/i, "").trim().replace(/\s+/g, " ").toLowerCase();
+
+async function readSheetFile(file) {
+  if (!file) return;
+  if (file.size > 15 * 1024 * 1024) return toast("This file is too big (over 15 MB)");
+  try {
+    toast("Reading file…"); await loadLib("xlsx"); const X = window.XLSX;
+    // CSV/text files are read as plain text so "10/11/2026" stays day-month-year (Indian order),
+    // never guessed as a US date. Excel files keep their real date and time cells.
+    const isText = /\.(csv|txt)$/i.test(file.name) || /text|csv/.test(file.type);
+    const wb = isText
+      ? X.read(await file.text(), { type: "string", raw: true })
+      : X.read(await file.arrayBuffer(), { type: "array", cellDates: true });
+    S.sheetImport = buildImportPlan(wb, X, file.name); render();
+  } catch (e) { toast("Could not read this file. Use .xlsx or .csv"); }
+}
+function buildImportPlan(wb, X, fname) {
+  const plan = { fname, newWorkers: [], keptWorkers: 0, att: [], tx: [], replaceDays: 0, dupTx: 0, errors: [] };
+  const byName = new Map(S.cfg.workers.map(w => [nameKey(w.name), w]));
+  const err = (sheet, row, msg) => { if (plan.errors.length < 200) plan.errors.push(`${sheet} row ${row}: ${msg}`); };
+  const sheets = wb.SheetNames.map(n => ({ n, rows: X.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: "" }) }));
+  const kinds = sheets.map(s => {
+    // find the header row within the first 6 rows
+    for (let i = 0; i < Math.min(6, s.rows.length); i++) {
+      const m = mapHeaders(s.rows[i]);
+      if (m.date != null && m.worker != null && m.days != null) return { s, i, m, kind: "att" };
+      if (m.date != null && m.worker != null && m.type != null && m.amount != null) return { s, i, m, kind: "tx" };
+      if (m.worker != null && m.wage != null && m.date == null) return { s, i, m, kind: "w" };
+    }
+    return { s, kind: null };
+  });
+  // 1) workers first, so attendance and payments can refer to them
+  for (const k of kinds.filter(k => k.kind === "w")) k.s.rows.slice(k.i + 1).forEach((r, j) => {
+    const rowNo = k.i + j + 2, name = String(r[k.m.worker] || "").trim().replace(/\s+/g, " ");
+    if (!name) return;
+    if (byName.has(nameKey(name))) { plan.keptWorkers++; return; }
+    const wage = parseMoneyAny(r[k.m.wage]), ot = k.m.rate != null ? parseMoneyAny(r[k.m.rate]) : 0;
+    if (!wage || isNaN(wage) || wage > 100000 * 100) return err(k.s.n, rowNo, `"${name}" has no valid daily wage`);
+    if (ot == null || isNaN(ot)) return err(k.s.n, rowNo, `"${name}" has an invalid OT rate`);
+    const start = k.m.start != null ? parseTimeAny(r[k.m.start]) || "09:00" : "09:00", end = k.m.end != null ? parseTimeAny(r[k.m.end]) || "18:00" : "18:00";
+    let trade = k.m.trade != null ? String(r[k.m.trade] || "").trim() : ""; const known = allTrades().find(t => t.toLowerCase() === trade.toLowerCase()); if (known) trade = known;
+    let phone = k.m.phone != null ? String(r[k.m.phone] || "").replace(/[\s()-]/g, "").replace(/^(\+91|0091|91(?=\d{10}$)|0(?=\d{10}$))/, "") : "";
+    if (phone && !/^[6-9]\d{9}$/.test(phone)) phone = "";
+    const active = k.m.status == null || !/left/i.test(String(r[k.m.status]));
+    const w = { id: uid("w"), name: name.slice(0, 60), trade: trade.slice(0, 30), phone, wage, ot: ot || 0, start, end: toMin(end) > toMin(start) ? end : "18:00", active, joined: today() };
+    plan.newWorkers.push(w); byName.set(nameKey(name), w);
+  });
+  const findW = n => byName.get(nameKey(n));
+  const seenDay = new Set();
+  // 2) attendance
+  for (const k of kinds.filter(k => k.kind === "att")) k.s.rows.slice(k.i + 1).forEach((r, j) => {
+    const rowNo = k.i + j + 2;
+    if (r.every(c => c === "" || c == null)) return;
+    const d = parseDateAny(r[k.m.date]); if (!d) return err(k.s.n, rowNo, `date "${r[k.m.date]}" not understood (use DD-MM-YYYY)`);
+    const w = findW(r[k.m.worker]); if (!w) return err(k.s.n, rowNo, `worker "${r[k.m.worker]}" not found (add them in Workers first)`);
+    const h = parseDaysAny(r[k.m.days]); if (h == null) return err(k.s.n, rowNo, `days worked "${r[k.m.days]}" must be A, 0.5, 1, 1.5 … 4`);
+    let inT = k.m.in != null ? parseTimeAny(r[k.m.in]) : "", outT = k.m.out != null ? parseTimeAny(r[k.m.out]) : "";
+    if (inT === null || outT === null) return err(k.s.n, rowNo, `In/Out time not understood (use 09:00 or 9:00 AM)`);
+    if (h > 0 && !inT) inT = w.start; if (h > 0 && !outT) outT = w.end;
+    if (h > 0) { const i = toMin(inT), o = toMin(outT), worked = o >= i ? o - i : o + 1440 - i; if (worked === 0 || worked > 16 * 60) return err(k.s.n, rowNo, `In ${inT} / Out ${outT} looks wrong (check AM/PM)`); }
+    const wage = k.m.wage != null && r[k.m.wage] !== "" ? parseMoneyAny(r[k.m.wage]) : w.wage;
+    const rate = k.m.rate != null && r[k.m.rate] !== "" ? parseMoneyAny(r[k.m.rate]) : w.ot;
+    if (!wage || isNaN(wage) || rate == null || isNaN(rate)) return err(k.s.n, rowNo, `daily wage / OT rate not understood`);
+    const rec = { h, in: h > 0 ? inT : "", out: h > 0 ? outT : "", ot: 0, otm: false, wage, rate, note: k.m.note != null ? String(r[k.m.note] || "").slice(0, 200) : "" };
+    const otRaw = k.m.ot != null ? String(r[k.m.ot] ?? "").trim() : "";
+    if (h > 0 && otRaw !== "") { const ov = r[k.m.ot]; const m = ov instanceof Date ? ov.getHours() * 60 + ov.getMinutes() : typeof ov === "number" && ov < 1 ? Math.round(ov * 1440) : parseDur(otRaw); if (isNaN(m)) return err(k.s.n, rowNo, `OT "${otRaw}" not understood (use 2:30)`); rec.ot = m; rec.otm = true; }
+    else if (h > 0 && h <= 1) rec.ot = autoOT(rec, w);
+    const key = d + "|" + w.id; if (seenDay.has(key)) return err(k.s.n, rowNo, `${w.name} appears twice on ${dmy(d)}; kept the first row`);
+    seenDay.add(key);
+    if (S.days[d] && S.days[d].att[w.id]) plan.replaceDays++;
+    plan.att.push({ d, wid: w.id, rec });
+  });
+  // 3) payments
+  const existing = new Map(); const sig = x => [x.d, x.w, x.t, x.amt, (x.note || "").trim()].join("|"); const sigs = new Set();
+  for (const d in S.days) for (const x of S.days[d].tx) { existing.set(x.id, d); sigs.add(sig(Object.assign({ d }, x))); }
+  for (const k of kinds.filter(k => k.kind === "tx")) k.s.rows.slice(k.i + 1).forEach((r, j) => {
+    const rowNo = k.i + j + 2;
+    if (r.every(c => c === "" || c == null)) return;
+    const d = parseDateAny(r[k.m.date]); if (!d) return err(k.s.n, rowNo, `date "${r[k.m.date]}" not understood (use DD-MM-YYYY)`);
+    const w = findW(r[k.m.worker]); if (!w) return err(k.s.n, rowNo, `worker "${r[k.m.worker]}" not found`);
+    const t = parseTypeAny(r[k.m.type]); if (!t) return err(k.s.n, rowNo, `type "${r[k.m.type]}" must be Advance, Salary Paid, Material Cost, Travel or Food / Tea`);
+    const amt = parseMoneyAny(r[k.m.amount]); if (!amt || isNaN(amt) || amt > 1000000 * 100) return err(k.s.n, rowNo, `amount "${r[k.m.amount]}" is not valid`);
+    const x = { id: k.m.id != null && String(r[k.m.id]).trim() ? String(r[k.m.id]).trim().slice(0, 40) : uid("t"), w: w.id, t, amt, note: k.m.note != null ? String(r[k.m.note] || "").slice(0, 200) : "", tm: k.m.time != null ? parseTimeAny(r[k.m.time]) || "" : "" };
+    if (t === "trv") { const mode = k.m.mode != null ? String(r[k.m.mode] || "").trim() : ""; x.mode = TRAVEL_MODES.find(m => m.toLowerCase().startsWith(mode.toLowerCase().slice(0, 4))) || (mode ? "Other" : "Other"); x.trip = k.m.trip != null && /one/i.test(String(r[k.m.trip])) ? "one" : "both"; }
+    if (existing.has(x.id)) { x.replaceFrom = existing.get(x.id); }
+    else if (sigs.has(sig(Object.assign({ d }, x)))) { plan.dupTx++; return; }
+    sigs.add(sig(Object.assign({ d }, x)));
+    plan.tx.push(Object.assign({ d }, x));
+  });
+  if (!kinds.some(k => k.kind)) plan.errors.unshift("No Workers, Attendance or Payments sheet found. Use the template (Backup tab → Download Excel template).");
+  return plan;
+}
+function bulkSaveDays(dates) {
+  if (S.readOnly || !dates.length) return;
+  for (const d of dates) S.dirty.add(d);
+  setSaveState();
+  const rows = dates.map(d => { const b = getDay(d); return { d, data: { att: clone(b.att), tx: clone(b.tx) }, updated_at: new Date().toISOString() }; });
+  for (let i = 0; i < rows.length; i += 200) {
+    const chunk = rows.slice(i, i + 200);
+    enqueue("bulk", () => sbq(S.db.from("days").upsert(chunk))).then(() => { if (!lastErr) for (const r of chunk) S.dirty.delete(r.d); setSaveState(); });
+  }
+}
+function applySheetImport() {
+  const P = S.sheetImport; if (!P) return;
+  for (const w of P.newWorkers) S.cfg.workers.push(w);
+  const touched = new Set();
+  for (const a of P.att) { getDay(a.d).att[a.wid] = a.rec; touched.add(a.d); }
+  for (const x of P.tx) {
+    if (x.replaceFrom && S.days[x.replaceFrom]) { S.days[x.replaceFrom].tx = S.days[x.replaceFrom].tx.filter(t => t.id !== x.id); touched.add(x.replaceFrom); }
+    const { d, replaceFrom, ...rest } = x; getDay(d).tx.push(rest); touched.add(d);
+  }
+  const minY = Math.min(S.cfg.firstYear, ...[...touched].map(d => Number(d.slice(0, 4))));
+  const cfgChanged = P.newWorkers.length > 0 || minY !== S.cfg.firstYear;
+  S.cfg.firstYear = minY;
+  if (cfgChanged) saveCfg();
+  bulkSaveDays([...touched].sort());
+  toast(`Imported: ${P.newWorkers.length} workers, ${P.att.length} attendance, ${P.tx.length} payments`);
+  S.sheetImport = null; render();
+}
+async function downloadTemplate() {
+  try {
+    await loadLib("xlsx"); const X = window.XLSX, wb = X.utils.book_new();
+    const help = [["How to fill this file"], [""], ["1. Workers sheet: one row per worker. Daily wage = pay for 1 full day. OT rate = pay per extra hour."],
+      ["2. Attendance sheet: one row per worker per day. Date as DD-MM-YYYY. Days worked: A (absent), 0.5, 1, 1.5, 2, 2.5, 3, 3.5 or 4."],
+      ["   In / Out like 09:00 or 9:00 AM. Leave OT empty to work it out from the Out time, or write it like 2:30."],
+      ["3. Payments sheet: Type is Advance, Salary Paid, Material Cost, Travel or Food / Tea. Amount in rupees."],
+      ["4. Worker names must match exactly (spelling) across the sheets and the app."],
+      ["5. In the app: Backup tab → Import from Excel / CSV → choose this file → check the preview → Import."],
+      [""], ["Do not change the column names in the first row of each sheet."]];
+    const hs = X.utils.aoa_to_sheet(help); hs["!cols"] = [{ wch: 120 }]; X.utils.book_append_sheet(wb, hs, "How to fill");
+    X.utils.book_append_sheet(wb, sheetOf(X, COLS.workers, [], [22, 12, 13, 11, 15, 10, 10, 11]), "Workers");
+    X.utils.book_append_sheet(wb, sheetOf(X, COLS.attendance.filter(c => !["Work type", "Wages", "OT amount", "Day total"].includes(c)), [], [12, 22, 11, 8, 8, 10, 10, 14, 24]), "Attendance");
+    X.utils.book_append_sheet(wb, sheetOf(X, COLS.payments.filter(c => !["Work type", "Entry ID"].includes(c)), [], [12, 7, 22, 14, 10, 16, 14, 24]), "Payments");
+    saveBlob("attendance-book-template.xlsx", new Blob([X.write(wb, { bookType: "xlsx", type: "array" })], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+  } catch (e) { toast(e.message || "Template download failed"); }
+}
+function importPanel() {
+  const P = S.sheetImport;
+  let h = `<div class="panel"><h3>Import from Excel / CSV</h3>
+    <div class="muted small">Add workers, attendance and payments from a file someone sent you, or from an Excel file you exported from this app. You'll see a preview before anything is saved.</div>
+    <div class="row"><input type="file" id="xlImport" accept=".xlsx,.xls,.csv,text/csv"><button class="btn" data-act="xl-template">Download Excel template</button></div>`;
+  if (P) {
+    const nothing = !P.newWorkers.length && !P.att.length && !P.tx.length;
+    h += `<div class="notice"><b>${esc(P.fname)}</b><br>
+      Workers: <b>${P.newWorkers.length}</b> new${P.keptWorkers ? ` · ${P.keptWorkers} already in the app (kept as they are)` : ""}<br>
+      Attendance: <b>${P.att.length}</b> rows${P.replaceDays ? ` · ${P.replaceDays} will replace what is already saved for that worker and day` : ""}<br>
+      Payments: <b>${P.tx.length}</b> rows${P.dupTx ? ` · ${P.dupTx} already in the app (skipped)` : ""}<br>
+      ${P.errors.length ? `<span style="color:var(--bad)"><b>${P.errors.length} rows skipped:</b></span><ul style="margin:4px 0 0 18px;padding:0">${P.errors.slice(0, 15).map(e => `<li>${esc(e)}</li>`).join("")}</ul>${P.errors.length > 15 ? `<div class="small">…and ${P.errors.length - 15} more</div>` : ""}` : "No problems found."}
+      <div class="row" style="margin-top:8px">${nothing ? "" : `<button class="btn pri" data-act="xl-go">Import ${P.newWorkers.length + P.att.length + P.tx.length} rows</button>`}<button class="btn" data-act="xl-cancel">Cancel</button></div></div>`;
+  }
+  return h + `</div>`;
+}
+function fullExportData() {
+  const all = Object.keys(S.days).sort();
+  const from = all[0] || today(), to = all[all.length - 1] || today();
+  const D = reportData(from, to, "", "");
+  // include every worker, even with no entries
+  const have = new Set(D.summary.map(r => r.id));
+  for (const w of S.cfg.workers) if (!have.has(w.id)) D.summary.push({ id: w.id, name: w.name, trade: tradeOf(w), t: blankTot(), opening: 0, net: 0, closing: 0 });
+  return D;
+}
+
+/* ---- wiring ---- */
+$app.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const act = b.dataset.act, R = S.rep;
+  const stamp = () => R.from + "_to_" + R.to;
+  if (act === "rp-preset") { R.preset = b.dataset.v; if (R.preset !== "custom") [R.from, R.to] = presetRange(R.preset); render(); }
+  else if (act === "rp-pdf") exportPdf(reportData(R.from, R.to, R.worker, R.trade), "report_" + stamp() + ".pdf");
+  else if (act === "rp-xlsx") exportXlsx(reportData(R.from, R.to, R.worker, R.trade), "report_" + stamp() + ".xlsx", "Labour Attendance Book - Report");
+  else if (act === "rp-csv") exportReportCsv(reportData(R.from, R.to, R.worker, R.trade), "report_" + stamp() + ".csv");
+  else if (act === "rp-print") printReport(reportData(R.from, R.to, R.worker, R.trade));
+  else if (act === "xl-template") downloadTemplate();
+  else if (act === "xl-cancel") { S.sheetImport = null; render(); }
+  else if (act === "xl-go") applySheetImport();
+  else if (act === "xl-all") { const D = fullExportData(); exportXlsx(D, "attendance-book-all-data_" + today() + ".xlsx", "Labour Attendance Book - All data"); }
+});
+$app.addEventListener("change", e => {
+  const el = e.target, R = S.rep;
+  if (el.id === "rpFrom" || el.id === "rpTo") {
+    if (!DATE_RE.test(el.value)) return;
+    R[el.id === "rpFrom" ? "from" : "to"] = el.value; R.preset = "custom";
+    if (R.from > R.to) { const t = R.from; R.from = R.to; R.to = t; toast("From was after To, so the dates were swapped"); }
+    el.blur(); render();
+  } else if (el.id === "rpWorker") { R.worker = el.value; render(); }
+  else if (el.id === "rpTrade") { R.trade = el.value; render(); }
+  else if (el.id === "xlImport") { readSheetFile(el.files[0]); }
+});
+
 boot();
 if ("serviceWorker" in navigator) {
-  // when a newer app version takes over, reload once so you see it right away
-  const hadController = !!navigator.serviceWorker.controller;
-  let reloaded = false;
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (!hadController || reloaded || S.dirty.size || pendingWrites) return;
-    reloaded = true; location.reload();
-  });
+  // updates install quietly in the background and are used the next time the app opens
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r => r.update()).catch(() => {}));
 }
 })();
