@@ -16,8 +16,8 @@ jobs:
     steps:
       - name: Ping Supabase
         env:
-          SUPABASE_URL: https://jgczsfucmrjudhmytrhy.supabase.co
-          SUPABASE_KEY: sb_publishable_B9bpCRW5ttAiiOaV5-rYnw_syKs_BBS
+          SUPABASE_URL: https://rnlqrqdgzxwjraphsapt.supabase.co
+          SUPABASE_KEY: sb_publishable_nIwtOBIUZg27AUxctbVfeg_SIRMOpiK
         run: |
           for i in 1 2 3; do
             code=$(curl -s -o /tmp/out -w "%{http_code}" -X POST "$SUPABASE_URL/rest/v1/rpc/keepalive" \

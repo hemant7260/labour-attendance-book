@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Attendance">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="preconnect" href="https://jgczsfucmrjudhmytrhy.supabase.co" crossorigin>
+<link rel="preconnect" href="https://rnlqrqdgzxwjraphsapt.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -357,7 +357,7 @@ function setSaveState() {
   if (!busy && !S.syncing) saveCache();
 }
 /* Saved copy on this device, so the app opens instantly; fresh data is fetched right after */
-const CACHE_KEY = "hk_cache_v1";
+const CACHE_KEY = "hk_cache_v2"; // v2 = Mumbai database (old Sydney copies are ignored)
 let cacheT;
 function saveCache() {
   if (S.demo) return; // never mix demo data into the real saved copy
@@ -417,7 +417,10 @@ async function loadAll() {
     from += 1000; rows = await page(from);
   }
   // don't overwrite settings the admin changed while this was loading
-  if (cfgRow && cfgRow.data && cfgVer === v0) S.cfg = { workers: cfgRow.data.workers || [], firstYear: Number(cfgRow.data.firstYear) || new Date().getFullYear() };
+  // a brand-new database has no settings row yet: start empty instead of keeping an old saved copy
+  if (cfgVer === v0) S.cfg = cfgRow && cfgRow.data
+    ? { workers: cfgRow.data.workers || [], firstYear: Number(cfgRow.data.firstYear) || new Date().getFullYear() }
+    : { workers: [], firstYear: new Date().getFullYear() };
   for (const d in S.days) if (S.dirty.has(d)) days[d] = S.days[d]; // keep unsaved local edits
   S.days = days;
 }
