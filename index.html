@@ -1095,7 +1095,16 @@ function doImport() {
 }
 
 boot();
-if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+if ("serviceWorker" in navigator) {
+  // when a newer app version takes over, reload once so you see it right away
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController || reloaded || S.dirty.size || pendingWrites) return;
+    reloaded = true; location.reload();
+  });
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r => r.update()).catch(() => {}));
+}
 })();
 </script>
 </body>
