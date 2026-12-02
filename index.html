@@ -491,8 +491,19 @@ async function boot() {
     return;
   }
   SB = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
-  const { data } = await SB.auth.getSession();
-  if (data && data.session) startApp(); else showLogin();
+  try {
+    const { data } = await withTimeout(SB.auth.getSession(), 12000);
+    if (data && data.session) startApp(); else showLogin();
+  } catch (e) { showServerDown(); }
+}
+// never wait forever: if the server doesn't answer, say so instead of spinning
+function withTimeout(p, ms) {
+  return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({ code: "timeout", message: "The server did not answer in time" }), ms))]);
+}
+function showServerDown() {
+  document.getElementById("saveState").textContent = "Server not answering";
+  $app.innerHTML = `<div class="empty"><b>Can't reach the server right now.</b><br>Check your internet and try again. If it keeps happening, the database may be paused: open supabase.com and click Restore.<br><br><button class="btn pri" id="retryBtn">Try again</button></div>`;
+  document.getElementById("retryBtn").onclick = () => location.reload();
 }
 function showLogin(msg) {
   document.getElementById("saveState").textContent = "Signed out";
@@ -523,7 +534,7 @@ async function startApp() {
   } else st.textContent = "Loading…";
   try {
     // admin check and data load run at the same time
-    const [isAdmin] = await Promise.all([sbq(SB.rpc("is_admin")), loadAll()]);
+    const [isAdmin] = await withTimeout(Promise.all([sbq(SB.rpc("is_admin")), loadAll()]), 20000);
     if (!isAdmin) { clearCache(); S.ready = false; await SB.auth.signOut(); location.reload(); return; }
     S.syncing = false;
     if (!S.ready) showApp();
